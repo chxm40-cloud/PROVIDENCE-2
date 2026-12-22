@@ -247,7 +247,12 @@ fn page_text(db: &Db, page_id: &str) -> R<Vec<Value>> {
                 "lua" => return Some(json!({ "type": ty, "text": "(Lua script)" })),
                 _ => return None,
             };
-            (!text.is_empty()).then(|| json!({ "type": ty, "text": text }))
+            let mut out = json!({ "type": ty, "text": text });
+            // The user marked it "don't share": fine to use here, not to pass on.
+            if d.get("private").and_then(Value::as_bool) == Some(true) {
+                out["private"] = json!(true);
+            }
+            (!text.is_empty()).then_some(out)
         })
         .collect())
 }
@@ -382,7 +387,7 @@ fn base_definitions() -> Vec<Value> {
             &[],
             true,
         ),
-        tool("get_project", "Get project", "Get one project: all properties and the text of its page canvas (notes, to-dos).", json!({ "project": page }), &["project"], true),
+        tool("get_project", "Get project", "Get one project: all properties and the text of its page canvas (notes, to-dos). Notes with private: true are marked \"don't share\": never put them in anything meant for other people.", json!({ "project": page }), &["project"], true),
         tool(
             "search_pages",
             "Search pages",
@@ -391,7 +396,7 @@ fn base_definitions() -> Vec<Value> {
             &["query"],
             true,
         ),
-        tool("get_page", "Get page", "Get any page (from any database) with properties and canvas text.", json!({ "page": page }), &["page"], true),
+        tool("get_page", "Get page", "Get any page (from any database) with properties and canvas text. Notes with private: true are marked \"don't share\": never put them in anything meant for other people.", json!({ "page": page }), &["page"], true),
         tool(
             "query_database",
             "Query database",

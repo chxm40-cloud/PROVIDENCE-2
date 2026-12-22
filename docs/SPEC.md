@@ -93,6 +93,22 @@ Status bars, to-dos in Text) are pooled into the Progress property. **Production
 is a separate bar: finished orders count 100 %, firm planned 0 %, released ones by the
 share of routing operations done.
 
+### Sharing
+
+**Share…** on a page (the export button) makes a report from it. It needs no account or
+sign-in with another service.
+
+- **PDF**: cover, chosen properties, contents, and the chosen parts (canvas, tasks,
+  production, BOM, file list), in the light theme with page numbers. Library prices are left
+  out of the BOM unless switched on. Live blocks appear as pictures; Lua, controls, recipes,
+  clocks, timers and outlines are left out.
+- **Publish** saves the PDF in a folder picked per page and per PC, under the same name every
+  time, also after the page is renamed. Each time counts as a revision. A file the page didn't
+  publish itself is never replaced without asking.
+- **Copy for OneNote** copies the canvas, or the selected blocks, as editable text with tables
+  and pictures. It ends with a link to the published file once its address is filled in.
+- Pages also export to Markdown, or print as they look on screen.
+
 ## Canvas
 
 Pages and dashboards use the same 12-column grid of draggable, resizable blocks.
@@ -101,7 +117,8 @@ Pages and dashboards use the same 12-column grid of draggable, resizable blocks.
   clicking empty space and typing starts a text block.
 - Undo and redo, multi-select, and cut, copy and paste between canvases. A lock freezes the
   layout.
-- Pages export to PDF (print dialog) or Markdown.
+- Blocks marked **Don't share** stay out of everything that leaves the app: the shared PDF,
+  the copy for OneNote, Markdown and printing. Claude sees them flagged as private.
 
 | Blocks | |
 |---|---|

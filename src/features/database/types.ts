@@ -116,12 +116,29 @@ export interface Cover {
   y: number;
 }
 
+/** How a page is shared outside PROVIDENCE (features/share). Where it is published on this PC is a local setting. */
+export interface Share {
+  /** Times published; 0 or absent before the first. */
+  rev?: number;
+  publishedAt?: string;
+  /** File name it is published under, kept when the page is renamed so links stay right. */
+  file?: string;
+  /** Address of the published file, pasted in by the user. */
+  link?: string;
+  /** Parts left out of the PDF, and property ids left off its cover. */
+  skip?: string[];
+  hiddenProps?: string[];
+  /** Show unit prices and totals in the custom BOM. */
+  prices?: boolean;
+}
+
 export interface Page {
   id: string;
   databaseId: string;
   title: string;
   icon?: string;
   cover?: Cover;
+  share?: Share;
   /** Values keyed by property id. Title lives in `title`. */
   props: Record<string, unknown>;
   /** Unique-ID counter, assigned by the backend on insert. */

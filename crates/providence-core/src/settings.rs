@@ -62,6 +62,17 @@ fn get_raw(db: &Db, key: &str) -> AppResult<Option<String>> {
         .optional()?)
 }
 
+fn put_raw(db: &Db, key: &str, value: &str) -> AppResult<()> {
+    let conn = db.0.lock().unwrap();
+    conn.execute(
+        "INSERT INTO settings (key, value) VALUES (?1, ?2)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value,
+           updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')",
+        params![key, value],
+    )?;
+    Ok(())
+}
+
 pub fn load(db: &Db) -> AppResult<Settings> {
     let mut s = Settings::default();
     if let Some(v) = get_raw(db, "theme")? {
@@ -119,15 +130,7 @@ pub fn set(db: &Db, key: &str, value: &str) -> AppResult<Settings> {
         let shown: String = value.chars().take(80).collect();
         return Err(AppError::Invalid(format!("invalid setting {key}={shown}")));
     }
-    {
-        let conn = db.0.lock().unwrap();
-        conn.execute(
-            "INSERT INTO settings (key, value) VALUES (?1, ?2)
-             ON CONFLICT(key) DO UPDATE SET value = excluded.value,
-               updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')",
-            params![key, value],
-        )?;
-    }
+    put_raw(db, key, value)?;
     load(db)
 }
 
@@ -144,6 +147,35 @@ fn clean_companies(text: &str) -> Vec<String> {
 /// The configured Business Central companies, in the order to try them.
 pub fn bc_companies(db: &Db) -> Vec<String> {
     load(db).map(|s| clean_companies(&s.bc_companies)).unwrap_or_default()
+}
+
+/// Where a page is published on this PC. Not part of `Settings`: it can't be set through
+/// `set`, only by the folder dialog.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ShareTarget {
+    pub folder: String,
+    /// The file this page published there; absent until the first time.
+    pub file: Option<String>,
+}
+
+const LAST_SHARE_FOLDER: &str = "share.lastFolder";
+fn share_key(page_id: &str) -> String {
+    format!("share.target.{page_id}")
+}
+
+pub fn share_target(db: &Db, page_id: &str) -> AppResult<Option<ShareTarget>> {
+    Ok(get_raw(db, &share_key(page_id))?.and_then(|v| serde_json::from_str(&v).ok()))
+}
+
+/// The folder picked last for any page: where the folder dialog starts.
+pub fn last_share_folder(db: &Db) -> AppResult<Option<String>> {
+    get_raw(db, LAST_SHARE_FOLDER)
+}
+
+pub fn set_share_target(db: &Db, page_id: &str, target: &ShareTarget) -> AppResult<()> {
+    let json = serde_json::to_string(target).map_err(|e| AppError::Invalid(e.to_string()))?;
+    put_raw(db, &share_key(page_id), &json)?;
+    put_raw(db, LAST_SHARE_FOLDER, &target.folder)
 }
 
 #[cfg(test)]
@@ -168,6 +200,18 @@ mod tests {
         assert!(!s.business_features);
         let s = set(&db, "theme", "dark-blue").unwrap();
         assert_eq!(s.theme, "dark-blue");
+    }
+
+    #[test]
+    fn share_targets_are_per_page() {
+        let db = Db::in_memory().unwrap();
+        assert_eq!(share_target(&db, "p1").unwrap(), None);
+        let t = ShareTarget { folder: "C:/Synced/Rig".into(), file: None };
+        set_share_target(&db, "p1", &t).unwrap();
+        assert_eq!(share_target(&db, "p1").unwrap(), Some(t));
+        assert_eq!(share_target(&db, "p2").unwrap(), None);
+        assert_eq!(last_share_folder(&db).unwrap().as_deref(), Some("C:/Synced/Rig"));
+        assert!(set(&db, "share.target.p1", "x").is_err());
     }
 
     #[test]

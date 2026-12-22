@@ -14,6 +14,7 @@ import "./styles/dashboards.css";
 import "./styles/alerts.css";
 import "./styles/profile.css";
 import "./styles/appearance.css";
+import "./styles/share.css";
 import { App } from "./app/App";
 import { ErrorBoundary } from "./app/ErrorBoundary";
 import { installZoom } from "./lib/zoom";

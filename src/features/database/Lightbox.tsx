@@ -1,9 +1,9 @@
 import { zoomFromOrigin } from "@/lib/motion";
 import { SaveTemplateButton } from "@/features/templates/TemplateUi";
 import { askConfirm } from "../../app/Confirm";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Boxes, ChevronDown, Download, FileDown, FileType, ChevronUp, Factory, FolderOpen, Blocks, Image, ListTodo, Maximize2, Minimize2, SquareArrowOutUpRight, Plus, Smile, Trash2, X } from "lucide-react";
+import { Boxes, ChevronDown, Download, FileDown, FileType, ChevronUp, Factory, FolderOpen, Blocks, Image, ListTodo, Maximize2, Minimize2, SquareArrowOutUpRight, Plus, Share2, Smile, Trash2, X } from "lucide-react";
 import { activeSection, openWindow } from "@/lib/windows";
 import { isTopLightbox, useNavHandler } from "@/lib/nav";
 import { ProjectBom } from "@/features/bom/ProjectBom";
@@ -27,6 +27,9 @@ import { TYPE_ICON } from "./props/meta";
 import { useDb } from "./store";
 import type { Property } from "./types";
 
+
+/** The PDF, publishing and OneNote code loads when it is first used. */
+const ShareDialog = lazy(() => import("@/features/share/ShareDialog"));
 
 interface Props {
   pageId: string;
@@ -59,6 +62,7 @@ export function Lightbox({ pageId, ctx, order, onNavigate, onClose }: Props) {
   const [coverOpen, setCoverOpen] = useState(false);
   const exportBtn = useRef<HTMLButtonElement>(null);
   const [exportOpen, setExportOpen] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [addPropOpen, setAddPropOpen] = useState(false);
   const [title, setTitle] = useState(page?.title ?? "");
   /** Pages opened from inside other pages: the parents, outermost first, for the breadcrumb. */
@@ -181,10 +185,19 @@ export function Lightbox({ pageId, ctx, order, onNavigate, onClose }: Props) {
           >
             <SquareArrowOutUpRight size={15} />
           </button>
-          <button ref={exportBtn} className="icon-btn" onClick={() => setExportOpen(true)} title="Export page" aria-haspopup="menu">
+          <button ref={exportBtn} className="icon-btn" onClick={() => setExportOpen(true)} title="Share or export" aria-haspopup="menu">
             <Download size={15} />
           </button>
           <Popover anchor={exportBtn} open={exportOpen} onClose={() => setExportOpen(false)} width={220} align="end">
+            <MenuItem
+              icon={<Share2 size={14} />}
+              onClick={() => {
+                setExportOpen(false);
+                setSharing(true);
+              }}
+            >
+              Share…
+            </MenuItem>
             <MenuItem
               icon={<FileType size={14} />}
               onClick={() => {
@@ -197,7 +210,7 @@ export function Lightbox({ pageId, ctx, order, onNavigate, onClose }: Props) {
                 }
               }}
             >
-              PDF (print / save as PDF)
+              Print the canvas as it looks
             </MenuItem>
             <MenuItem
               icon={<FileDown size={14} />}
@@ -209,6 +222,11 @@ export function Lightbox({ pageId, ctx, order, onNavigate, onClose }: Props) {
               Markdown (.md)
             </MenuItem>
           </Popover>
+          {sharing && (
+            <Suspense fallback={null}>
+              <ShareDialog page={page} ctx={ctx} isProject={isProject} onClose={() => setSharing(false)} />
+            </Suspense>
+          )}
           <button className="icon-btn" onClick={toggleFull} title={full ? "Exit full screen" : "Full screen"} aria-pressed={full}>
             {full ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
           </button>

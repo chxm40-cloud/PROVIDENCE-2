@@ -304,7 +304,7 @@ pub fn on_window_event(window: &Window, event: &WindowEvent) {
                 let pinned = settings::load(app.state::<Db>().inner())
                     .map(|s| s.panel_pinned)
                     .unwrap_or(false);
-                if pinned || is_focused(&app, PANEL) || is_focused(&app, SIDEBAR) {
+                if pinned || crate::share::dialog_open() || is_focused(&app, PANEL) || is_focused(&app, SIDEBAR) {
                     return;
                 }
                 let _ = overlay_hide(&app);

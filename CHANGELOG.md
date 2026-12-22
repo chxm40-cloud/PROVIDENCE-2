@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **Share a page** (Share or export → Share…) as one PDF: a cover with the properties you
+  pick, the canvas, tasks, production, BOM and file list, with page numbers and a revision.
+- **Publish to a folder**, for example one that OneDrive syncs with SharePoint. Publishing
+  again updates the same file and counts the revision up.
+- **Copy for OneNote**: a page or the selected blocks as editable text, tables and pictures,
+  ending with a link to the published report.
+- **Don't share**: mark blocks as private to keep them out of every PDF, export and copy.
+
 ## 1.1.0 (2026-12-22)
 
 ### Projects and pages

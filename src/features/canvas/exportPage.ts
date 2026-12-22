@@ -1,19 +1,12 @@
 /**
  * Export a page's canvas: Markdown (built from the blocks' data, containers flattened
  * into headings) or PDF (the rendered blocks in reading order, printed from a hidden
- * frame so Windows' print dialog offers "Save as PDF").
+ * frame so Windows' print dialog offers "Save as PDF"). Blocks marked "don't share" are
+ * left out of both. The laid-out report is features/share.
  */
 import { assetUrl } from "@/lib/records";
-import { innerParents, useCanvas, type Block } from "./store";
+import { innerParents, isPrivate, readingOrder, sharedBlocks, useCanvas, type Block } from "./store";
 import { useSignals, visibleVars } from "./signals";
-
-const readingOrder = (blocks: Block[]) => [...blocks].sort((a, b) => a.layout.y - b.layout.y || a.layout.x - b.layout.x);
-
-async function blocksOf(parentId: string): Promise<Block[]> {
-  const s = useCanvas.getState();
-  if (!s.byParent[parentId]) await s.load(parentId);
-  return readingOrder(useCanvas.getState().byParent[parentId] ?? []);
-}
 
 export const fileName = (title: string, ext: string) =>
   `${(title || "page").replace(/[\\/:*?"<>|]+/g, "-").trim().slice(0, 80) || "page"}.${ext}`;
@@ -203,7 +196,7 @@ async function blockToMarkdown(b: Block, depth: number, hostId: string): Promise
 
 async function canvasToMarkdown(parentId: string, depth = 0, hostId = parentId): Promise<string> {
   const parts: string[] = [];
-  for (const b of await blocksOf(parentId)) {
+  for (const b of await sharedBlocks(parentId)) {
     const md = (await blockToMarkdown(b, depth, hostId)).trim();
     if (md) parts.push(md);
   }
@@ -249,6 +242,8 @@ function printableClone(el: HTMLElement): HTMLElement {
     span.textContent = src.value;
     f.replaceWith(span);
   });
+  // Private blocks inside a container, and their headings in an outline.
+  clone.querySelectorAll("[data-private]").forEach((n) => n.remove());
   clone.querySelectorAll(".blk-chrome, .react-resizable-handle, .tb-tools, .canvas-bar, .canvas-empty, .blk-linked").forEach((n) => n.remove());
   return clone;
 }
@@ -280,7 +275,7 @@ export async function exportPdf(pageId: string, title: string) {
 
 function buildPrint(pageId: string, title: string) {
   const grid = document.querySelector<HTMLElement>(`.canvas-grid[data-parent="${CSS.escape(pageId)}"]`);
-  const blocks = readingOrder(useCanvas.getState().byParent[pageId] ?? []);
+  const blocks = readingOrder(useCanvas.getState().byParent[pageId] ?? []).filter((b) => !isPrivate(b));
   const frame = document.createElement("iframe");
   frame.setAttribute("aria-hidden", "true");
   frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
