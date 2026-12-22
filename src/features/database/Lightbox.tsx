@@ -51,8 +51,10 @@ export function Lightbox({ pageId, ctx, order, onNavigate, onClose }: Props) {
     () => ctx.properties.filter((p) => p.databaseId === page?.databaseId && p.type !== "title").sort((a, b) => a.position - b.position),
     [ctx.properties, page?.databaseId],
   );
-  // The page takes the background of the section it was opened from.
-  const backdrop = useBackdrops((s) => (activeSection === "home" ? (homeLayout() === "ambient" ? s.home : undefined) : s.sections[activeSection]));
+  // The page takes the horizon or globe of the section it was opened from. The contours stay
+  // on the section: behind a page they are too busy to read over.
+  const sectionBackdrop = useBackdrops((s) => (activeSection === "home" ? (homeLayout() === "ambient" ? s.home : undefined) : s.sections[activeSection]));
+  const backdrop = sectionBackdrop === "contours" ? undefined : sectionBackdrop;
   const iconBtn = useRef<HTMLButtonElement>(null);
   /** Grows out of the card that was clicked, once, when the lightbox opens. */
   const cardRef = useRef<HTMLDivElement>(null);

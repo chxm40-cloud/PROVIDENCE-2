@@ -7,9 +7,11 @@ import { useEffect, useRef } from "react";
 import { readColor } from "./PixelGlobe";
 
 /** Grid step for the height field, in px; lines are interpolated between grid points. */
-const STEP = 8;
+const STEP = 5;
+/** How far the map is zoomed out: higher shows more, smaller hills. */
+const ZOOM = 2.4;
 /** Height between two contour lines (the field runs roughly 0 to 1). */
-const LEVEL = 0.055;
+const LEVEL = 0.07;
 /** Every so many lines one is drawn stronger, in the accent. */
 const MAJOR = 4;
 /** Fill strength per band, repeating: the camouflage. */
@@ -59,7 +61,7 @@ export function ContoursBackdrop() {
       const cols = Math.ceil(w / STEP) + 1;
       const rows = Math.ceil(h / STEP) + 1;
       const field = new Float32Array(cols * rows);
-      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) field[j * cols + i] = height(i * STEP, j * STEP);
+      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) field[j * cols + i] = height(i * STEP * ZOOM, j * STEP * ZOOM);
 
       // The bands, one pixel at a time from the interpolated field.
       const img = new ImageData(w, h);
@@ -120,7 +122,7 @@ export function ContoursBackdrop() {
       g.lineWidth = 1;
       g.stroke(minor);
       g.strokeStyle = `rgba(${accent.join(",")},0.55)`;
-      g.lineWidth = 1.5;
+      g.lineWidth = 1.2;
       g.stroke(major);
     };
 

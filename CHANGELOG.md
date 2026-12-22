@@ -10,8 +10,8 @@
   ending with a link to the published report.
 - **Don't share**: mark blocks as private to keep them out of every PDF, export and copy.
 - **Backgrounds in every section**: the horizon or the globe behind glass cards, not only on
-  Home. Pages opened from a section take its background too. New **Contours** background: a
-  topographic camouflage in your accent colour.
+  Home. Pages opened from a section take its background too. New **Contours** background, for
+  sections only: a topographic camouflage in your accent colour.
 - **Dashboard groups**: name a set of dashboards, put it on Home and it rotates through them,
   or play it full screen. It waits while you use the dashboard on screen.
 - **Inbox badge** in the sidebar with the number of items to review.

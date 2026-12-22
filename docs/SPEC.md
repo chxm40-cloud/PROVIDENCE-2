@@ -57,7 +57,8 @@ server; the app itself needs no API key.
 - **Appearance** (per device): accent, glass, density, page font, page width, motion. Motion
   also follows the system's "reduce motion".
 - **Backgrounds** (per device): each section can have the horizon, globe or contours behind
-  glass cards, picked in its header. Pages opened from a section use the same one.
+  glass cards, picked in its header. Pages opened from a section use the same one,
+  except the contours, which stay on the section.
 - **Business features** switch: off is the personal edition, which hides production tracking
   and Business Central.
 
