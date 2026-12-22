@@ -2371,3 +2371,21 @@
   padding: 2px 4px;
   font-size: 12px;
 }
+
+/* Dashboard groups (overview) */
+.dash-groups { margin-bottom: 18px; }
+.dash-groups-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.dash-group-card { display: flex; align-items: center; gap: 2px; padding: 6px 8px 6px 4px; max-width: 420px; }
+.dash-group-open { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 4px 10px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.dash-group-open:hover .dash-group-name { color: var(--accent); }
+.dash-group-name { display: flex; align-items: center; gap: 7px; font-weight: 600; font-size: 13px; }
+.dash-group-sub { font-size: 11px; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dash-group-card .icon-btn { flex: none; }
+.dash-group-new { display: inline-flex; align-items: center; gap: 6px; padding: 10px 14px; min-height: 48px; border: 1px dashed var(--border-strong); border-radius: var(--radius); background: none; color: var(--text-muted); font: inherit; font-size: 13px; cursor: pointer; }
+.dash-group-new:hover { color: var(--text); border-color: var(--accent); }
+.group-item { display: flex; align-items: center; gap: 4px; padding: 1px 2px 1px 8px; font-size: 13px; }
+.group-item-name { flex: 1; min-width: 0; margin-left: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.group-item .icon-btn { width: 24px; height: 24px; }
+.group-foot { display: flex; align-items: center; justify-content: space-between; padding-top: 6px; border-top: 1px solid var(--border); font-size: 12px; }
+.group-foot .kiosk-secs { width: auto; padding: 3px 6px; font-size: 12px; }
+.home-embed-turns { display: inline-flex; align-items: center; gap: 4px; }

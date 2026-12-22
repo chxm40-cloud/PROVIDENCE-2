@@ -875,9 +875,6 @@ textarea.pv-input {
   gap: 4px;
   opacity: 0;
   transition: opacity 0.12s;
-  /* The page header (with its icon) is pulled up over the bottom of the cover; without
-     this the buttons sit under it, so pointing at them leaves the cover and hides them. */
-  z-index: 2;
 }
 .cover:hover .cover-actions,
 .cover-actions:focus-within,
@@ -917,6 +914,10 @@ textarea.pv-input {
 .page-head {
   position: relative;
   padding: 36px 64px 8px;
+  /* Keeps the icon's negative margin inside. Without it the whole header moves up over the
+     bottom of the cover, and pointing at the cover's buttons there leaves the cover and hides
+     them. A z-index on the buttons can't fix that: .cover is isolated. */
+  display: flow-root;
 }
 .page-head.has-cover.has-icon {
   padding-top: 0;

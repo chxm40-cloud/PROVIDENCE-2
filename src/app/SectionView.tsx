@@ -1,4 +1,6 @@
 import type { SectionId } from "@/lib/types";
+import { AmbientBackground } from "@/features/home/Ambient";
+import { SectionContext, useBackdrops } from "./backdrop";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { setActiveSection } from "@/lib/windows";
 import { HomePage } from "@/features/home/HomePage";
@@ -15,10 +17,18 @@ import { SettingsPage } from "@/features/settings/SettingsPage";
 
 export function SectionView({ section }: { section: SectionId }) {
   setActiveSection(section);
+  // Home draws its own, in its ambient view.
+  const chosen = useBackdrops((s) => s.sections[section]);
+  const backdrop = section === "home" ? undefined : chosen;
   return (
-    <ErrorBoundary key={section} label="this section">
-      <Section section={section} />
-    </ErrorBoundary>
+    <SectionContext.Provider value={section}>
+      <div className="backdrop-scope" data-backdrop={backdrop}>
+        {backdrop && <AmbientBackground backdrop={backdrop} />}
+        <ErrorBoundary key={section} label="this section">
+          <Section section={section} />
+        </ErrorBoundary>
+      </div>
+    </SectionContext.Provider>
   );
 }
 

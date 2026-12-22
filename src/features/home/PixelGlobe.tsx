@@ -36,8 +36,10 @@ export function readColor(el: Element, name: string): [number, number, number] {
   return [Number(m[0]), Number(m[1]), Number(m[2])];
 }
 
-export function PixelGlobe({ size = 260, cell = 5, marker }: { size?: number; cell?: number; marker?: { lat: number; lon: number } }) {
+export function PixelGlobe({ size = 260, cell = 5, marker, paused = false }: { size?: number; cell?: number; paused?: boolean; marker?: { lat: number; lon: number } }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const still = useRef(paused);
+  still.current = paused;
 
   useEffect(() => {
     const canvas = ref.current!;
@@ -116,6 +118,10 @@ export function PixelGlobe({ size = 260, cell = 5, marker }: { size?: number; ce
 
     const tick = () => {
       const now = performance.now();
+      if (still.current) {
+        last = now;
+        return;
+      }
       lon0 = (lon0 - ((now - last) / 1000) * SPEED) % 360;
       last = now;
       draw();

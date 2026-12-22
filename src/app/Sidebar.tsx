@@ -1,4 +1,5 @@
 import type { SectionId } from "@/lib/types";
+import { useInbox } from "@/features/inbox/store";
 import { useAlerts } from "@/features/alerts/useAlerts";
 import { useEffect, useRef, useState } from "react";
 import { ChevronsLeft, ChevronsRight, Eye, EyeOff, GripVertical, Search, SquareArrowOutUpRight } from "lucide-react";
@@ -48,6 +49,8 @@ interface Props {
 export function Sidebar({ active, onSelect, variant }: Props) {
   const { overdue, atRisk } = useAlerts();
   const alertCount = overdue + atRisk;
+  // Loaded by useAlerts.
+  const inboxNew = useInbox((s) => s.items.filter((i) => i.status === "new").length);
   // Sections the user hid with the eye in arrange mode.
   const hidden = useHiddenSections();
   // Right-click a section for "Open in new window" (windowed mode only: the overlay
@@ -126,8 +129,14 @@ export function Sidebar({ active, onSelect, variant }: Props) {
   };
   const item = (s: Section, extra = "") => {
     const Icon = s.icon;
-    const badge = s.id === "home" && alertCount > 0;
-    const label = s.id === "profile" && profile.name?.trim() ? `${s.label} · ${profile.name.trim()}` : badge ? `${s.label} · ${[overdue && `${overdue} overdue`, atRisk && `${atRisk} at risk`].filter(Boolean).join(", ")}` : s.label;
+    const badge = s.id === "home" ? alertCount : s.id === "inbox" ? inboxNew : 0;
+    const detail =
+      s.id === "profile"
+        ? profile.name?.trim()
+        : s.id === "inbox"
+          ? badge > 0 && `${badge} to review`
+          : badge > 0 && [overdue && `${overdue} overdue`, atRisk && `${atRisk} at risk`].filter(Boolean).join(", ");
+    const label = detail ? `${s.label} · ${detail}` : s.label;
     return (
       <button
         key={s.id}
@@ -146,7 +155,7 @@ export function Sidebar({ active, onSelect, variant }: Props) {
         title={variant === "overlay" ? label : undefined}
       >
         {s.id === "profile" && named ? <MyAvatar size={24} /> : <Icon size={s.id === "home" ? 24 : 19} strokeWidth={1.6} />}
-        {badge && <span className={`nav-badge ${overdue ? "err" : ""}`}>{alertCount > 99 ? "99+" : alertCount}</span>}
+        {badge > 0 && <span className={`nav-badge ${s.id === "home" && overdue ? "err" : ""}`}>{badge > 99 ? "99+" : badge}</span>}
       </button>
     );
   };

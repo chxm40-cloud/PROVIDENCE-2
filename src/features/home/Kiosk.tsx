@@ -1,6 +1,6 @@
 /**
- * Kiosk mode: the horizon backdrop, a large clock, and your pinned dashboards cycling one
- * after the other, full screen with nothing else around. For a screen on the wall.
+ * Kiosk mode: the horizon backdrop, a large clock, and your pinned dashboards (or one
+ * dashboard group) cycling one after the other, full screen with nothing else around. For a screen on the wall.
  * Esc (or the small button) leaves it.
  */
 import { useEffect, useMemo, useState } from "react";
@@ -9,13 +9,13 @@ import { create } from "zustand";
 import { ChevronLeft, ChevronRight, Pause, Play, X } from "lucide-react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Canvas } from "@/features/canvas/Canvas";
-import { useDashboards } from "@/features/dashboards/store";
+import { groupItems, ROTATE_SECONDS, secondsLabel, useDashboards } from "@/features/dashboards/store";
 import type { Ctx } from "@/features/database/compute";
 import { useDb } from "@/features/database/store";
 import { isTauri } from "@/lib/backend";
 import { AmbientBackground } from "./Ambient";
 
-const useKioskStore = create<{ on: boolean }>(() => ({ on: false }));
+const useKioskStore = create<{ on: boolean; groupId: string | null }>(() => ({ on: false, groupId: null }));
 const SECONDS_KEY = "providence.kiosk.seconds";
 
 async function fullscreen(on: boolean) {
@@ -28,8 +28,9 @@ async function fullscreen(on: boolean) {
   }
 }
 
-export const enterKiosk = () => {
-  useKioskStore.setState({ on: true });
+/** Plays the pinned dashboards, or the ones in a group. */
+export const enterKiosk = (groupId: string | null = null) => {
+  useKioskStore.setState({ on: true, groupId });
   void fullscreen(true);
 };
 export const exitKiosk = () => {
@@ -48,15 +49,19 @@ function KioskView() {
   const { databases, properties, pages, loaded, load } = useDb();
   const ctx: Ctx = useMemo(() => ({ databases, properties, pages }), [databases, properties, pages]);
   const dash = useDashboards();
-  // Pinned dashboards; with none pinned, all of them.
+  const groupId = useKioskStore((s) => s.groupId);
+  const group = dash.groups.find((g) => g.id === groupId);
+  // The group being played, or the pinned dashboards; with none pinned, all of them.
   const pinned = useMemo(() => {
+    if (group) return groupItems(group, dash.dashboards);
     const all = [...dash.dashboards].sort((a, b) => a.position - b.position);
     const p = all.filter((d) => d.pinned);
     return p.length ? p : all;
-  }, [dash.dashboards]);
+  }, [dash.dashboards, group]);
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [seconds, setSeconds] = useState(() => Number(localStorage.getItem(SECONDS_KEY)) || 30);
+  const [ownSeconds, setSeconds] = useState(() => Number(localStorage.getItem(SECONDS_KEY)) || 30);
+  const seconds = group?.seconds ?? ownSeconds;
   const [now, setNow] = useState(new Date());
   const [idle, setIdle] = useState(false);
 
@@ -114,6 +119,7 @@ function KioskView() {
   const cur = pinned[i % Math.max(1, pinned.length)];
   const date = now.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
   const pickSeconds = (s: number) => {
+    if (group) return void dash.updateGroup(group.id, { seconds: s });
     setSeconds(s);
     localStorage.setItem(SECONDS_KEY, String(s));
   };
@@ -156,9 +162,9 @@ function KioskView() {
               {paused ? <Play size={15} /> : <Pause size={15} />}
             </button>
             <select className="input kiosk-secs" value={seconds} onChange={(e) => pickSeconds(Number(e.target.value))} title="Time per dashboard">
-              {[10, 30, 60, 300].map((s) => (
+              {ROTATE_SECONDS.map((s) => (
                 <option key={s} value={s}>
-                  {s < 60 ? `${s} s` : `${s / 60} min`}
+                  {secondsLabel(s)}
                 </option>
               ))}
             </select>

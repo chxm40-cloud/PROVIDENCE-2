@@ -1,6 +1,8 @@
 import { zoomFromOrigin } from "@/lib/motion";
 import { SaveTemplateButton } from "@/features/templates/TemplateUi";
 import { askConfirm } from "../../app/Confirm";
+import { AmbientBackground, homeLayout } from "@/features/home/Ambient";
+import { useBackdrops } from "@/app/backdrop";
 import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Boxes, ChevronDown, Download, FileDown, FileType, ChevronUp, Factory, FolderOpen, Blocks, Image, ListTodo, Maximize2, Minimize2, SquareArrowOutUpRight, Plus, Share2, Smile, Trash2, X } from "lucide-react";
@@ -49,6 +51,8 @@ export function Lightbox({ pageId, ctx, order, onNavigate, onClose }: Props) {
     () => ctx.properties.filter((p) => p.databaseId === page?.databaseId && p.type !== "title").sort((a, b) => a.position - b.position),
     [ctx.properties, page?.databaseId],
   );
+  // The page takes the background of the section it was opened from.
+  const backdrop = useBackdrops((s) => (activeSection === "home" ? (homeLayout() === "ambient" ? s.home : undefined) : s.sections[activeSection]));
   const iconBtn = useRef<HTMLButtonElement>(null);
   /** Grows out of the card that was clicked, once, when the lightbox opens. */
   const cardRef = useRef<HTMLDivElement>(null);
@@ -145,7 +149,8 @@ export function Lightbox({ pageId, ctx, order, onNavigate, onClose }: Props) {
 
   return createPortal(
     <div className="lightbox" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={cardRef} className={`lightbox-card ${full ? "full" : ""}`} role="dialog" aria-label={page.title || "Untitled"}>
+      <div ref={cardRef} className={`lightbox-card ${full ? "full" : ""}`} data-backdrop={backdrop} role="dialog" aria-label={page.title || "Untitled"}>
+        {backdrop && <AmbientBackground backdrop={backdrop} inPage />}
         <div className="lightbox-bar">
           <span className="crumbs mono muted">
             <button className="crumb" onClick={onClose} title={`Back to ${db.name}`}>

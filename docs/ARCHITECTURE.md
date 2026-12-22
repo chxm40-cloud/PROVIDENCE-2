@@ -71,6 +71,8 @@ writes the alert snapshot for Claude, and runs Inbox auto-accept and database au
   `created_at`, `updated_at`, `deleted_at` (soft delete), `rev`. Tables: `databases`,
   `properties`, `views`, `pages`, `blocks`, `inbox`, `dashboards`, `devices`, `tracking`,
   `alerts`, `boms`, `templates`, `finance`, `tasks`, `documents`.
+- Dashboard groups are rows in `dashboards` with `kind: "group"` in `data`, so they sync
+  through servers that don't know them. A version without groups shows one as an empty dashboard.
 - Files (images, models, documents) are stored under `assets/` in the app data dir and are not
   synced; records keep their path. `asset_open` only opens files inside that folder.
 - Device-local tables, never synced: `settings`, `write_log`, `sync_log`, `sync_state`.

@@ -40,8 +40,11 @@ interface Cell {
   facing: number;
 }
 
-export function HorizonGlobe() {
+/** `paused` holds the picture still, for while something covers it. */
+export function HorizonGlobe({ paused = false }: { paused?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const still = useRef(paused);
+  still.current = paused;
 
   useEffect(() => {
     const canvas = ref.current!;
@@ -209,6 +212,10 @@ export function HorizonGlobe() {
 
     const tick = () => {
       const now = performance.now();
+      if (still.current) {
+        last = now;
+        return;
+      }
       lon0 = (lon0 - ((now - last) / 1000) * SPEED) % 360;
       last = now;
       draw(now);

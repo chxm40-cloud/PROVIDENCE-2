@@ -2,6 +2,8 @@ import { series, useFinance } from "@/features/finance/store";
 import { goTo } from "@/lib/nav";
 import { useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/app/ui";
+import { useBackdrops } from "@/app/backdrop";
+import { BackdropButton } from "@/app/BackdropButton";
 import { useDb } from "@/features/database/store";
 import type { Ctx } from "@/features/database/compute";
 import { statusOption } from "@/features/database/compute";
@@ -10,14 +12,14 @@ import { StatusTag } from "@/features/database/props/meta";
 import { formatDate } from "@/features/database/props/PropertyValue";
 import { span, toDay, todayDay } from "@/features/planning/dates";
 import { useTasks } from "@/features/tasks/store";
-import { Globe2, ListTodo, MonitorPlay, PanelTop, Sunrise } from "lucide-react";
+import { Globe2, ListTodo, MonitorPlay, PanelTop } from "lucide-react";
 import { enterKiosk } from "./Kiosk";
 import { listRecords } from "@/lib/records";
 import { getSystemStatus, isTauri, mcpStatus, type McpStatus, type SystemStatus } from "@/lib/backend";
 import { useInbox } from "@/features/inbox/store";
 import { useDevices } from "@/features/devices/store";
 import { PixelGlobe } from "./PixelGlobe";
-import { AmbientBackground, HomeEmbed, useBackdrop, useHomeLayout } from "./Ambient";
+import { AmbientBackground, HomeEmbed, useHomeLayout } from "./Ambient";
 import { since } from "./HomeExtras";
 import { AlertsPanel } from "@/features/alerts/AlertsPanel";
 import { Icon } from "@/app/Icon";
@@ -86,7 +88,7 @@ export function HomePage() {
   const business = useApp((s) => s.settings.businessFeatures);
   const [layout, toggleLayout] = useHomeLayout();
   const ambient = layout === "ambient";
-  const [backdrop, toggleBackdrop] = useBackdrop();
+  const backdrop = useBackdrops((s) => s.home);
   const open = (id: string, order: string[] = [id]) => {
     setOpenOrder(order);
     setOpenId(id);
@@ -293,13 +295,9 @@ export function HomePage() {
         description={`${weekday} ${date} · ${business ? "everything at a glance" : "what you have been making"}`}
         actions={
           <div className="home-actions">
+          {ambient && <BackdropButton section="home" />}
           {ambient && (
-            <button className="btn ghost small home-switch" onClick={toggleBackdrop} title="Change the background">
-              <Sunrise size={14} /> {backdrop === "horizon" ? "Horizon" : "Globe"}
-            </button>
-          )}
-          {ambient && (
-            <button className="btn ghost small home-switch" onClick={enterKiosk} title="Full screen, pinned dashboards in turn (Esc leaves)">
+            <button className="btn ghost small home-switch" onClick={() => enterKiosk()} title="Full screen, pinned dashboards in turn (Esc leaves)">
               <MonitorPlay size={14} /> Kiosk
             </button>
           )}

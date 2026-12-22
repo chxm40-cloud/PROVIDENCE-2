@@ -1,12 +1,13 @@
 /** All dashboards as cards: search, filter and group by tag, pin to the tab bar. */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Copy, LayoutDashboard, MoreHorizontal, Pin, PinOff, Plus, Search, Trash2, X } from "lucide-react";
+import { Check, Copy, Layers, LayoutDashboard, MoreHorizontal, Pin, PinOff, Plus, Search, Trash2, X } from "lucide-react";
 import { Icon } from "@/app/Icon";
 import { IconPopover } from "@/app/IconPicker";
 import { MenuItem, Popover } from "@/app/Popover";
 import { Tag } from "@/features/database/props/meta";
 import { useCanvas, type Block } from "@/features/canvas/store";
 import { allTags, tagColor, useDashboards, type Dashboard } from "./store";
+import { DashboardGroups } from "./DashboardGroups";
 import { GlobalVariables } from "./GlobalVariables";
 
 type Sort = "manual" | "name" | "newest";
@@ -135,6 +136,8 @@ export function DashboardsOverview({ onOpen, onCreate, onDuplicate, onDelete }: 
         </div>
       )}
 
+      <DashboardGroups />
+
       <GlobalVariables
         dashboards={dashboards}
         byParent={byParent}
@@ -177,6 +180,8 @@ function DashCard({
   onTag: (t: string) => void;
 }) {
   const update = useDashboards((s) => s.update);
+  const groups = useDashboards((s) => s.groups);
+  const { createGroup, updateGroup } = useDashboards.getState();
   const more = useRef<HTMLButtonElement>(null);
   const iconBtn = useRef<HTMLButtonElement>(null);
   const [menu, setMenu] = useState(false);
@@ -254,6 +259,24 @@ function DashCard({
             <MenuItem icon={<Copy size={14} />} onClick={() => (onDuplicate(), setMenu(false))}>
               Duplicate
             </MenuItem>
+            <div className="menu-label">Groups</div>
+            {groups.map((g) => {
+              const on = g.items.includes(d.id);
+              return (
+                <MenuItem
+                  key={g.id}
+                  icon={<Layers size={14} />}
+                  right={on && <Check size={13} />}
+                  onClick={() => void updateGroup(g.id, { items: on ? g.items.filter((x) => x !== d.id) : [...g.items, d.id] })}
+                >
+                  {g.name}
+                </MenuItem>
+              );
+            })}
+            <MenuItem icon={<Plus size={14} />} onClick={() => (void createGroup([d.id]), setMenu(false))}>
+              New group with this
+            </MenuItem>
+            <div className="menu-sep" />
             <MenuItem icon={<Trash2 size={14} />} danger onClick={() => (onDelete(), setMenu(false))}>
               Delete
             </MenuItem>
