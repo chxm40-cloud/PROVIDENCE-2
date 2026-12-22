@@ -65,6 +65,17 @@ export interface Block<D = Record<string, unknown>> {
   data: D;
 }
 
+/** Marked "don't share": stays out of every export, published PDF and copy. */
+export const isPrivate = (b: Block) => b.data.private === true;
+
+export const readingOrder = (blocks: Block[]) => [...blocks].sort((a, b) => a.layout.y - b.layout.y || a.layout.x - b.layout.x);
+
+/** The blocks of a canvas that may leave the app, in reading order; loads the canvas if needed. */
+export async function sharedBlocks(parentId: string): Promise<Block[]> {
+  if (!useCanvas.getState().byParent[parentId]) await useCanvas.getState().load(parentId);
+  return readingOrder(useCanvas.getState().byParent[parentId] ?? []).filter((b) => !isPrivate(b));
+}
+
 type BlockData = { type: BlockType; layout: BlockLayout; data: Record<string, unknown> };
 
 const toBlock = (r: RecordRow<BlockData>): Block => ({

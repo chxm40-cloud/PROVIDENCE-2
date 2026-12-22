@@ -44,6 +44,9 @@ importers:
       '@tiptap/starter-kit':
         specifier: ^3.35.2
         version: 3.35.2
+      html-to-image:
+        specifier: ^2.2.4
+        version: 2.2.4
       katex:
         specifier: ^0.19.1
         version: 0.19.1
@@ -632,6 +635,9 @@ packages:
     resolution: {integrity: sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==}
     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
     os: [darwin]
+
+  html-to-image@2.2.4:
+    resolution: {integrity: sha512-MaFQOZjJL8SvjKkFsTap1oC2uy9WJaEGl56SwjGcC5ZkQ8+sIdFGo4cJNE4ntrGeXf9/sF5yste6vLdGx3RG+Q==}
 
   javascript-natural-sort@0.7.1:
     resolution: {integrity: sha512-nO6jcEfZWQXDhOiBtG2KvKyEptz7RVbpGP4vTD2hLBdmNQSsCiicO2Ioinv6UI4y9ukqnBpy+XZ9H6uLNgJTlw==}
@@ -1379,6 +1385,8 @@ snapshots:
 
   fsevents@2.3.3:
     optional: true
+
+  html-to-image@2.2.4: {}
 
   javascript-natural-sort@0.7.1: {}
 

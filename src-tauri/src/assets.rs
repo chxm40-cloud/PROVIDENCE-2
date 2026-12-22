@@ -43,7 +43,7 @@ fn percent_decode(s: &str) -> String {
 }
 
 /// The user's file name, made safe for Windows and Linux. The extension is kept.
-fn safe_name(name: &str) -> String {
+pub(crate) fn safe_name(name: &str) -> String {
     let clean: String = name
         .chars()
         .map(|c| if c.is_control() || r#"\/:*?"<>|"#.contains(c) { '_' } else { c })

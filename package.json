@@ -23,6 +23,7 @@
     "@tiptap/pm": "^3.35.2",
     "@tiptap/react": "^3.35.2",
     "@tiptap/starter-kit": "^3.35.2",
+    "html-to-image": "^2.2.4",
     "katex": "^0.19.1",
     "lucide-react": "^1.89.0",
     "mathjs": "^15.3.0",

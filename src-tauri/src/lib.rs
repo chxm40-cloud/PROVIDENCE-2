@@ -10,6 +10,7 @@ pub use providence_core::mcp;
 mod mcp_setup;
 pub use providence_core::records;
 pub use providence_core::settings;
+mod share;
 pub use providence_core::sync;
 mod sync_client;
 mod system;
@@ -50,6 +51,7 @@ pub fn run() {
             let _ = windows::show_current(app);
         }))
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
@@ -117,6 +119,12 @@ pub fn run() {
             devices::write::device_write_log,
             assets::asset_save,
             assets::asset_open,
+            share::share_folder,
+            share::share_pick_folder,
+            share::share_publish,
+            share::share_save_pdf,
+            share::share_reveal,
+            share::share_clipboard,
             alerts::alerts_report,
             sync_client::server_config,
             sync_client::server_config_set,

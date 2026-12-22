@@ -1365,6 +1365,28 @@ button.gs-swatch:hover {
   pointer-events: none;
 }
 
+/* Block marked "don't share" */
+.blk-private {
+  position: absolute;
+  left: 6px;
+  bottom: 5px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  color: var(--text-muted);
+  font-size: 10px;
+  line-height: 16px;
+  pointer-events: none;
+}
+.blk[data-private] {
+  border-style: dashed;
+}
+
 /* Rubber-band selection, scope resize handle, transfer function fraction. */
 .sim-marquee {
   fill: var(--accent-soft);
@@ -1645,6 +1667,11 @@ button.gs-swatch:hover {
   border-radius: var(--radius);
   background: var(--accent-soft);
   font-size: 12px;
+}
+.canvas-selbar .selbar-n,
+.canvas-selbar .btn {
+  flex: none;
+  white-space: nowrap;
 }
 .canvas-selbar .te-spacer {
   flex: 1;

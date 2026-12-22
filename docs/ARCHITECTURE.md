@@ -119,6 +119,22 @@ safe. A device's `controlLock: "never"` skips the unlock, except for tags with
 `guarded: true`; `critical` tags always ask. These flags and the tag groups (`tagGroups`,
 `group`, `color`) don't affect polling, so changing them doesn't restart the pollers.
 
+## Sharing
+
+`src/features/share` turns a canvas into a plain document (`document.ts`), used by both the
+PDF (`pack.tsx`) and the OneNote copy (`onenote.ts`). `sharedBlocks` in the canvas store is
+the one place that drops private blocks; everything that leaves the app reads through it.
+Live blocks are drawn off screen in the light theme under another block id (`stage.tsx`) and
+taken as a picture.
+
+The PDF is the window itself, printed by WebView2 (`PrintToPdf`, `src-tauri/src/share.rs`)
+while print styles show only the document. Publishing writes over the existing file instead of
+replacing it, so a sync client sees an edit. The folder is a device-local setting that only
+the folder dialog can set; the revision, file name and link are on the page and sync.
+
+Desktop Office programs load pasted pictures from files, browsers from data URLs, so
+`share_clipboard` can write them to a temporary folder first.
+
 ## Files and 3D models
 
 PDFs are drawn by pdf.js, bundled so it works offline.

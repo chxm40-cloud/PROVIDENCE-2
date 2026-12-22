@@ -45,6 +45,9 @@ import {
   TextCursorInput,
   ChevronsUpDown,
   ClipboardList,
+  ClipboardCopy,
+  Eye,
+  EyeOff,
   type LucideIcon,
 } from "lucide-react";
 import type { Ctx } from "@/features/database/compute";
@@ -59,7 +62,7 @@ import { GraphBlock } from "./math/GraphBlock";
 import { LUA_TEMPLATE, LuaBlock } from "./math/LuaBlock";
 import { LatexBlock, SliderBlock } from "./math/MathBlocks";
 import { SIM_TEMPLATE, SimBlock } from "./sim/SimBlock";
-import { CONTAINERS, innerParents, useCanvas, type Block, type BlockType } from "./store";
+import { CONTAINERS, innerParents, isPrivate, useCanvas, type Block, type BlockType } from "./store";
 import { ContainerBlock } from "./blocks/ContainerBlock";
 import { TABLE_INIT, TableBlock } from "./blocks/TableBlock";
 import { OutlineBlock } from "./blocks/OutlineBlock";
@@ -518,6 +521,23 @@ export function Canvas({ parentId, ctx, onOpenPage, mode = "dashboard", nested =
     return () => window.removeEventListener("keydown", onKey);
   }, [parentId, list, sel, locked, undo, redo, removeMany, duplicateMany]);
 
+  const setPrivate = (ids: string[], on: boolean) => ids.forEach((id) => useCanvas.getState().setData(id, { private: on || undefined }));
+  const allPrivate = sel.size > 0 && list.every((b) => !sel.has(b.id) || isPrivate(b));
+
+  /** "Copy for OneNote" on the selection: "", "busy", or what came of it. */
+  const [copied, setCopied] = useState("");
+  const copySelection = async () => {
+    setCopied("busy");
+    try {
+      const { copyForOneNote } = await import("@/features/share/onenote");
+      await copyForOneNote({ parentId, hostId, ctx, ids: [...sel] });
+      setCopied("Copied");
+    } catch (e) {
+      setCopied(String((e as Error)?.message ?? e));
+    }
+    setTimeout(() => setCopied(""), 4000);
+  };
+
   /** Rubber band: drag on empty canvas space to select the blocks it touches. */
   const gridRef = useRef<HTMLDivElement | null>(null);
   /**
@@ -706,9 +726,15 @@ export function Canvas({ parentId, ctx, onOpenPage, mode = "dashboard", nested =
 
       {sel.size > 0 && !locked && (
         <div className="canvas-selbar mono">
-          <span>{sel.size === 1 ? "1 block" : `${sel.size} blocks`} selected</span>
-          <span className="muted">drag one to move them all · Ctrl+X / Ctrl+V moves them to another canvas or section · Ctrl+D duplicates · Del removes</span>
+          <span className="selbar-n">{sel.size === 1 ? "1 block" : `${sel.size} blocks`} selected</span>
+          <span className="muted">drag one to move them all · Ctrl+X / Ctrl+V to another canvas</span>
           <span className="te-spacer" />
+          <button className="btn ghost small" onClick={copySelection} disabled={copied === "busy"} title="Copy these blocks as text, tables and pictures, to paste into OneNote">
+            <ClipboardCopy size={12} /> {copied === "busy" ? "Copying…" : copied || "Copy for OneNote"}
+          </button>
+          <button className="btn ghost small" onClick={() => setPrivate([...sel], !allPrivate)} title="Private blocks stay out of PDFs, exports and copies">
+            {allPrivate ? <Eye size={12} /> : <EyeOff size={12} />} {allPrivate ? "Share again" : "Don't share"}
+          </button>
           <button className="btn ghost small" onClick={() => duplicateMany([...sel])}>
             <Copy size={12} /> Duplicate
           </button>
@@ -818,7 +844,7 @@ export function Canvas({ parentId, ctx, onOpenPage, mode = "dashboard", nested =
             onResizeStop={() => releaseScroll.current?.()}
           >
             {list.map((b) => (
-              <div key={b.id} data-blk={b.id} className={`blk t-${b.type} ${sel.has(b.id) ? "sel" : ""}`}>
+              <div key={b.id} data-blk={b.id} data-private={isPrivate(b) ? "" : undefined} className={`blk t-${b.type} ${sel.has(b.id) ? "sel" : ""}`}>
                 {!locked && (
                   <div className="blk-chrome">
                     <span className={`blk-handle ${handleCls}`} title="Drag to move">
@@ -838,6 +864,14 @@ export function Canvas({ parentId, ctx, onOpenPage, mode = "dashboard", nested =
                         <Link2 size={11} />
                       </button>
                     )}
+                    <button
+                      className={`icon-btn tiny ${isPrivate(b) ? "on" : ""}`}
+                      title={isPrivate(b) ? "Private: left out of everything you share or export. Click to share it again" : "Don't share: leave this block out of PDFs, exports and copies"}
+                      aria-pressed={isPrivate(b)}
+                      onClick={() => setPrivate([b.id], !isPrivate(b))}
+                    >
+                      <EyeOff size={11} />
+                    </button>
                     <button className="icon-btn tiny" title="Duplicate" onClick={() => duplicate(b.id)}>
                       <Copy size={11} />
                     </button>
@@ -849,6 +883,11 @@ export function Canvas({ parentId, ctx, onOpenPage, mode = "dashboard", nested =
                 {progProp && isLinked(b) && (
                   <span className="blk-linked mono" title={`This block's checkmarks set the page's ${progProp.name}`}>
                     <Link2 size={10} /> {progProp.name}
+                  </span>
+                )}
+                {isPrivate(b) && (
+                  <span className="blk-private" title="Private: left out of everything you share or export">
+                    <EyeOff size={10} /> Don't share
                   </span>
                 )}
                 <div className="blk-body">
@@ -925,7 +964,8 @@ function ArmTimer({ left, arm, disarm }: { left: number; arm: () => void; disarm
   );
 }
 
-function BlockBody({ block, ctx, hostId, mode, onOpenPage }: { block: Block; ctx: Ctx; hostId: string; mode: "page" | "dashboard"; onOpenPage: (id: string) => void }) {
+/** What a block shows, without the frame around it. */
+export function BlockBody({ block, ctx, hostId, mode, onOpenPage }: { block: Block; ctx: Ctx; hostId: string; mode: "page" | "dashboard"; onOpenPage: (id: string) => void }) {
   switch (block.type) {
     case "outline":
       return <OutlineBlock block={block} />;

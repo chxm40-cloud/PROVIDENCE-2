@@ -1,0 +1,239 @@
+/* ───────── Share dialog ───────── */
+.share-backdrop {
+  /* Under the "are you sure?" dialog. */
+  z-index: 2900;
+}
+.share-card {
+  display: flex;
+  flex-direction: column;
+  width: min(600px, calc(100vw - 40px));
+  max-height: calc(100vh - 40px);
+  overflow: auto;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: calc(var(--radius) + 4px);
+  box-shadow: var(--shadow);
+  font-size: 13px;
+  outline: none;
+}
+.share-card > header,
+.share-card > footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+}
+.share-card > header h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.share-card > section {
+  display: grid;
+  gap: 10px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+}
+.share-card > footer {
+  border-top: 1px solid var(--border);
+}
+.share-card h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.share-card p {
+  margin: 0;
+  line-height: 1.5;
+}
+.share-parts {
+  display: grid;
+  gap: 6px;
+}
+.share-parts label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.share-parts input {
+  accent-color: var(--accent);
+}
+.share-parts label.sub {
+  margin-left: 22px;
+}
+.share-parts label.off {
+  color: var(--text-faint);
+  cursor: default;
+}
+.share-props {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.share-props .btn-chip {
+  cursor: pointer;
+  color: var(--text-faint);
+  text-decoration: line-through;
+}
+.share-props .btn-chip.on {
+  color: var(--accent);
+  border-color: var(--accent);
+  text-decoration: none;
+}
+.share-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+}
+.share-folder,
+.share-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.share-folder > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.share-row .share-file {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.share-card .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  white-space: nowrap;
+}
+.share-link {
+  display: grid;
+  gap: 4px;
+}
+.share-link > span {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+.share-note {
+  flex: 1;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.share-err {
+  color: var(--err);
+}
+
+/* ───────── Off-screen stage: documents and block pictures, always light ───────── */
+.share-stage {
+  position: absolute;
+  top: 0;
+  left: -20000px;
+  width: 178mm;
+  background: #fff;
+  color: var(--text);
+  font: 10pt / 1.5 "Inter Variable", system-ui, sans-serif;
+}
+.share-block > * {
+  height: 100%;
+}
+.share-stage a {
+  color: var(--accent);
+}
+
+/* ───────── Shared document (sd-) ───────── */
+.share-stage :is(h1, h2, h3) {
+  margin: 1.2em 0 0.4em;
+  font-weight: 650;
+  line-height: 1.25;
+  break-after: avoid;
+}
+.share-doc h1 { font-size: 15pt; }
+.share-doc h2 { font-size: 13pt; }
+.share-doc h3 { font-size: 11pt; }
+.share-doc > *,
+.sd-container > *,
+.sd-col > * {
+  margin-top: 0;
+  margin-bottom: 12px;
+}
+.share-doc p { margin: 0 0 0.6em; orphans: 3; widows: 3; }
+.share-doc ul, .share-doc ol { margin: 0 0 0.6em; padding-left: 1.5em; }
+.share-doc li > p { margin: 0; }
+.share-doc hr { border: 0; border-top: 1px solid var(--border-strong); }
+.share-doc blockquote { margin: 0 0 0.6em; padding-left: 12px; border-left: 3px solid var(--border-strong); color: var(--text-muted); }
+.share-doc pre {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--bg-sunken);
+  font: 8.5pt / 1.5 "JetBrains Mono Variable", monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.share-doc :not(pre) > code { font: 0.92em "JetBrains Mono Variable", monospace; background: var(--bg-sunken); padding: 0 3px; border-radius: 3px; }
+.share-doc :is(ul[data-type="taskList"], .sd-checks) { list-style: none; padding-left: 0; }
+.share-doc :is(ul[data-type="taskList"], .sd-checks) > li { display: flex; gap: 7px; }
+.share-doc li ul[data-type="taskList"] { margin: 0; }
+.share-doc li.done > span:not(.sd-box),
+.share-doc li.done > div > p { color: var(--text-muted); }
+.sd-label { font-weight: 600; }
+.sd-math.display { text-align: center; break-inside: avoid; }
+.sd-row { display: flex; gap: 16px; align-items: flex-start; }
+.sd-col { flex: 1 1 0; min-width: 0; }
+.sd-col > *:last-child { margin-bottom: 0; }
+.share-stage .sd-figure { margin: 0 0 12px; break-inside: avoid; text-align: center; }
+.sd-figure img { display: block; margin: 0 auto; max-width: 100%; max-height: 190mm; width: auto; height: auto; object-fit: contain; }
+.sd-figure.live img { max-width: min(100%, 140mm); }
+.sd-col .sd-figure.live img { max-width: 100%; }
+.sd-figure.sheet img { max-height: 150mm; border: 1px solid var(--border-strong); }
+.sd-figure figcaption { margin-top: 4px; color: var(--text-muted); font-size: 8.5pt; }
+.sd-callout { display: flex; gap: 10px; padding: 9px 12px; border-radius: 6px; background: var(--bg-sunken); white-space: pre-wrap; break-inside: avoid; }
+.sd-callout.c-yellow { background: #fdf3d6; }
+.sd-callout.c-blue { background: #e3eefb; }
+.sd-callout.c-green { background: #e4f3e7; }
+.sd-callout.c-red { background: #fbe6e4; }
+.sd-callout.c-purple { background: #efe7fa; }
+.sd-missing { color: var(--err); }
+.sd-var { font-family: "JetBrains Mono Variable", monospace; }
+.share-stage table { width: 100%; border-collapse: collapse; font-size: 9pt; margin: 0 0 12px; }
+.share-stage :is(td, th) { padding: 4px 8px; border: 1px solid var(--border); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.share-stage :is(td, th) > p { margin: 0; }
+.share-stage th { background: var(--bg-sunken); font-weight: 600; }
+.share-stage .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.share-stage tr { break-inside: avoid; }
+.share-stage thead { display: table-header-group; }
+
+/* ───────── Project pack (sp-) ───────── */
+.share-pack,
+.share-pack * {
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+.sp-band { position: relative; height: 62mm; border-radius: 8px; overflow: hidden; }
+.sp-band.plain { height: 3mm; border-radius: 2px; background: var(--accent); }
+.sp-kind { margin: 14mm 0 0; color: var(--accent); font-weight: 600; }
+.share-pack .sp-cover h1 { margin: 2mm 0 4mm; font-size: 27pt; line-height: 1.15; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.sp-rev { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 0; }
+.sp-props { display: grid; margin: 10mm 0 0; }
+.sp-props > div { display: grid; grid-template-columns: 42mm 1fr; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--border); break-inside: avoid; }
+.sp-props dt { color: var(--text-muted); }
+.sp-props dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.sp-props .icon-btn { display: none; }
+.sp-toc { break-inside: avoid; }
+.sp-toc h2 { font-size: 12pt; margin: 10mm 0 2mm; }
+.sp-toc ol { margin: 0; padding-left: 1.4em; }
+.sp-toc a { color: inherit; text-decoration: none; }
+.share-pack .sp-part > h2 { margin: 0 0 5mm; padding-bottom: 2mm; border-bottom: 2px solid var(--accent); font-size: 17pt; }
+.share-pack .sp-part { margin-top: 12mm; }
+.share-pack .sp-cover + .sp-part { margin-top: 0; break-before: page; }
+.sp-note { margin-top: 2px; color: var(--text-muted); font-size: 8.5pt; white-space: pre-wrap; }
+.sp-total { margin: 0; text-align: right; font-weight: 600; }
