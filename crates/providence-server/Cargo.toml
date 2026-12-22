@@ -1,0 +1,29 @@
+[package]
+name = "providence-server"
+version = "1.1.0"
+description = "PROVIDENCE headless server: the shared database and sync endpoint for desktop apps (runs on a Linux server, a Raspberry Pi or a Windows PC as a service)"
+edition = "2021"
+rust-version = "1.80"
+
+[dependencies]
+providence-core = { path = "../providence-core" }
+providence-devices = { path = "../providence-devices" }
+rusqlite = { version = "0.43", features = ["bundled"] }
+axum = "0.8"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "time", "sync"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+getrandom = "0.3"
+
+[target.'cfg(windows)'.dependencies]
+windows-service = "0.8"
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+http-body-util = "0.1"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+strip = true

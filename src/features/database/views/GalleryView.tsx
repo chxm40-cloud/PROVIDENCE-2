@@ -1,0 +1,63 @@
+import { CoverArt } from "../CoverArt";
+import { useRef } from "react";
+import { useFlip } from "@/lib/motion";
+import { Plus } from "lucide-react";
+import type { Ctx } from "../compute";
+import { coverStyle } from "../Cover";
+import { renderValue } from "../props/PropertyValue";
+import { useDb } from "../store";
+import type { Page, Property, View } from "../types";
+import { Icon } from "@/app/Icon";
+
+interface Props {
+  view: View;
+  /** Visible properties, title excluded. */
+  props: Property[];
+  pages: Page[];
+  ctx: Ctx;
+  onOpen: (id: string) => void;
+}
+
+const SIZE = { small: 200, medium: 260, large: 340 };
+
+export function GalleryView({ view, props, pages, ctx, onOpen }: Props) {
+  const flipRef = useRef<HTMLDivElement>(null);
+  useFlip(flipRef, pages.map((p) => p.id).join());
+  const createPage = useDb((s) => s.createPage);
+  const min = SIZE[view.cardSize ?? "medium"];
+  return (
+    <div ref={flipRef} className="gallery" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${min}px, 1fr))` }}>
+      {pages.map((page) => (
+        <button key={page.id} data-flip={page.id} className="g-card" onClick={() => onOpen(page.id)}>
+          <div className="g-cover" style={page.cover ? coverStyle(page.cover) : undefined}>
+            {page.cover?.kind === "art" && <CoverArt id={page.cover.value} />}
+            {!page.cover && <span className="g-cover-icon"><Icon icon={page.icon} fallback="◈" /></span>}
+          </div>
+          <div className="g-body">
+            <div className="g-title">
+              {page.icon && page.cover && <Icon icon={page.icon} />}
+              {page.title || <span className="placeholder">Untitled</span>}
+            </div>
+            {props.map((p) => {
+              const content = renderValue({ page, prop: p, ctx });
+              return content ? (
+                <div className={`g-prop t-${p.type}`} key={p.id} title={p.name}>
+                  {content}
+                </div>
+              ) : null;
+            })}
+          </div>
+        </button>
+      ))}
+      <button
+        className="g-card g-new"
+        onClick={async () => {
+          const p = await createPage(view.databaseId);
+          onOpen(p.id);
+        }}
+      >
+        <Plus size={18} /> New
+      </button>
+    </div>
+  );
+}

@@ -1,0 +1,204 @@
+/*
+ * Appearance options (src/lib/appearance.ts), set as attributes on <html>:
+ * data-glass, data-density, data-font, data-width, data-motion.
+ */
+
+/* ── Settings card ───────────────────────────────────────────────────────── */
+.appearance {
+  padding: 4px 18px;
+  margin-bottom: 24px;
+}
+.ap-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.ap-row:last-child {
+  border-bottom: 0;
+}
+.ap-desc {
+  font-size: 11.5px;
+  margin-top: 2px;
+}
+.accent-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+.accent-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  cursor: pointer;
+  padding: 0;
+  box-shadow: 0 0 0 1px var(--border);
+}
+.accent-swatch.theme {
+  background: conic-gradient(#d4a72c, #5b8def, #b8b8b0, #d4a72c);
+}
+.accent-swatch.on {
+  border-color: var(--text);
+}
+
+/* ── Page font ───────────────────────────────────────────────────────────── */
+[data-font="serif"] .prose,
+[data-font="serif"] .page-title,
+[data-font="serif"] .feed-title,
+[data-font="serif"] .feed-text {
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+}
+[data-font="serif"] .prose {
+  font-size: 15.5px;
+  line-height: 1.65;
+}
+[data-font="mono"] .prose,
+[data-font="mono"] .page-title {
+  font-family: var(--font-mono);
+}
+[data-font="mono"] .prose {
+  font-size: 13px;
+}
+
+/* ── Page width (the page lightbox) ─────────────────────────────────────── */
+[data-width="narrow"] .lightbox-card:not(.full) {
+  width: min(760px, 94vw);
+}
+[data-width="wide"] .lightbox-card:not(.full) {
+  width: min(1320px, 96vw);
+}
+[data-width="full"] .lightbox-card:not(.full) {
+  width: calc(100vw - 32px);
+  height: calc(100vh - 32px);
+}
+
+/* ── Density ─────────────────────────────────────────────────────────────── */
+[data-density="compact"] {
+  --sidebar-w: 52px;
+}
+[data-density="compact"] .nav-btn {
+  width: 34px;
+  height: 34px;
+}
+[data-density="compact"] .nav-btn.home {
+  width: 38px;
+  height: 38px;
+}
+[data-density="compact"] .nav-row {
+  height: 32px;
+}
+[data-density="compact"] .tr {
+  min-height: 28px;
+}
+[data-density="compact"] .td {
+  font-size: 13px;
+}
+[data-density="compact"] .dblist-row {
+  min-height: 30px;
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+[data-density="compact"] .task-row {
+  min-height: 32px;
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+[data-density="compact"] .page {
+  padding-top: 24px;
+}
+[data-density="compact"] .page-header {
+  margin-bottom: 18px;
+}
+[data-density="compact"] .home-deadline {
+  padding: 8px 0;
+}
+[data-density="compact"] .g-body {
+  padding: 8px 10px;
+}
+[data-density="compact"] .prop-row {
+  min-height: 28px;
+}
+
+/* ── Glass ───────────────────────────────────────────────────────────────── */
+[data-glass="1"] .content {
+  background:
+    radial-gradient(ellipse 60% 50% at 15% 0%, var(--accent-soft), transparent 70%),
+    radial-gradient(ellipse 50% 60% at 100% 100%, var(--accent-soft), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+}
+[data-glass="1"] .card,
+[data-glass="1"] .blk,
+[data-glass="1"] .g-card,
+[data-glass="1"] .feed-post,
+[data-glass="1"] .dblist,
+[data-glass="1"] .tasks-list,
+[data-glass="1"] .docs-list,
+[data-glass="1"] .b-col {
+  background: color-mix(in srgb, var(--surface) 62%, transparent);
+  border-color: color-mix(in srgb, var(--border) 75%, transparent);
+  backdrop-filter: blur(12px) saturate(1.1);
+  -webkit-backdrop-filter: blur(12px) saturate(1.1);
+}
+[data-glass="1"] .sidebar.windowed {
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  backdrop-filter: blur(16px);
+}
+[data-glass="1"] .lightbox {
+  backdrop-filter: blur(8px);
+}
+[data-glass="1"] .lightbox-card {
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(24px) saturate(1.15);
+}
+[data-glass="1"] .popover {
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  backdrop-filter: blur(16px);
+}
+
+/* ── Motion ──────────────────────────────────────────────────────────────── */
+[data-motion="1"] .react-grid-item.blk {
+  animation: blk-in 0.28s ease-out both;
+}
+@keyframes blk-in {
+  from {
+    opacity: 0;
+  }
+}
+[data-motion="0"] *,
+[data-motion="0"] *::before,
+[data-motion="0"] *::after {
+  animation-duration: 0.001ms !important;
+  transition-duration: 0.001ms !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-motion="1"] .react-grid-item.blk {
+    animation: none;
+  }
+}
+
+/* Empty states */
+.empty-state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 36px 16px; color: var(--text-muted); }
+.empty-art { width: 132px; color: var(--text-muted); margin-bottom: 6px; }
+.empty-art svg { width: 100%; height: auto; display: block; }
+.empty-title { color: var(--text); font-weight: 600; font-size: 15px; }
+.empty-body { max-width: 420px; font-size: 13px; line-height: 1.5; }
+.empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 10px; }
+.empty-actions .btn { display: inline-flex; align-items: center; gap: 6px; }
+.empty-actions .btn .icon, .empty-actions .btn img { width: 14px; height: 14px; }
+.canvas-empty.starters { pointer-events: none; }
+.canvas-empty.starters .empty-actions { pointer-events: auto; }
+[data-motion="1"] .empty-state, :root:not([data-motion="0"]) .empty-state { animation: empty-in 0.35s ease both; }
+@keyframes empty-in { from { opacity: 0; transform: translateY(6px); } }
+[data-motion="0"] .empty-state { animation: none; }
+.canvas-grid:has(.canvas-empty.starters) { min-height: 360px; }
+.canvas-empty.starters .empty-state { color: var(--text-muted); font-family: var(--font-sans); }
+.empty-actions .btn { align-items: center !important; line-height: 1; }
+.empty-actions .btn svg { flex: none; display: block; margin: 0; }

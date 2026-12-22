@@ -1,0 +1,199 @@
+/* ───────── Profile ───────── */
+
+.avatar.photo {
+  object-fit: cover;
+  background: none;
+}
+.t-created_by .person,
+.t-last_edited_by .person {
+  cursor: pointer;
+}
+.pv.t-created_by:hover .person,
+.pv.t-last_edited_by:hover .person {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.profile .profile-nocover {
+  height: 72px;
+}
+.profile-body {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 0 48px 48px;
+}
+.profile-head {
+  position: relative;
+  /* The photo overlaps the cover; keep its negative margin from pulling the head up too. */
+  display: flow-root;
+}
+.profile-photo button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 120px;
+  height: 120px;
+  margin-top: -60px;
+  padding: 0;
+  border: 4px solid var(--bg);
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text-faint);
+  cursor: pointer;
+  overflow: hidden;
+}
+.profile-photo-hint {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.5);
+  color: #fff;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.profile-photo button:hover .profile-photo-hint,
+.profile-photo button:focus-visible .profile-photo-hint {
+  opacity: 1;
+}
+.profile-actions {
+  position: absolute;
+  right: 0;
+  top: 8px;
+  display: flex;
+  gap: 4px;
+}
+.profile-name {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 10px 0 28px;
+}
+.profile-name .page-title {
+  width: auto;
+  max-width: 100%;
+  field-sizing: content;
+}
+.profile-you {
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--text-faint);
+}
+.profile-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 230px;
+  gap: 48px;
+}
+@media (max-width: 860px) {
+  .profile-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.profile-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.profile-label .input {
+  width: 200px;
+  min-height: 26px;
+}
+.profile-recent {
+  padding: 10px;
+  margin-bottom: 24px;
+}
+.profile-act {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.profile-act:hover {
+  background: var(--hover);
+}
+.profile-act-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profile-act .mono {
+  font-size: 11px;
+}
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 14px;
+  margin-bottom: 12px;
+}
+.profile-card {
+  display: flex;
+  flex-direction: column;
+  height: 142px;
+  padding: 0 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+.profile-card:hover {
+  border-color: var(--border-strong);
+}
+.profile-card-cover {
+  height: 38px;
+  flex: 0 0 auto;
+  background: var(--surface-2);
+}
+.profile-card-icon {
+  margin: -12px 0 0 14px;
+  font-size: 22px;
+  line-height: 1;
+  position: relative;
+  color: var(--accent);
+}
+.profile-card-title {
+  flex: 1;
+  margin: 10px 14px 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.profile-card-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 14px;
+  font-size: 11.5px;
+}
+.profile-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.profile-side .input {
+  width: 100%;
+  resize: vertical;
+}

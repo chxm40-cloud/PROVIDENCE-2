@@ -1,0 +1,17 @@
+[package]
+name = "providence-devices"
+version = "1.1.0"
+description = "PROVIDENCE device polling (Modbus TCP, OPC UA, serial), shared by the desktop app and the server"
+edition = "2021"
+rust-version = "1.80"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+async-opcua = { version = "0.19", features = ["client"] }
+tokio = { version = "1", features = ["rt-multi-thread", "time", "macros", "sync"] }
+# No libudev: plain port names are enough, and it keeps cross-compiling for the Pi simple.
+serialport = { version = "4", default-features = false }
+
+[dev-dependencies]
+async-opcua = { version = "0.19", features = ["client", "server"] }

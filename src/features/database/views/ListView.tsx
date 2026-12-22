@@ -1,0 +1,54 @@
+import { useRef } from "react";
+import { useFlip } from "@/lib/motion";
+/** List: one compact line per page, title on the left and the shown properties on the right. */
+import { Plus } from "lucide-react";
+import { Icon } from "@/app/Icon";
+import type { Ctx } from "../compute";
+import { renderValue } from "../props/PropertyValue";
+import { useDb } from "../store";
+import type { Page, Property, View } from "../types";
+
+interface Props {
+  view: View;
+  props: Property[];
+  pages: Page[];
+  ctx: Ctx;
+  onOpen: (id: string) => void;
+}
+
+export function ListView({ view, props, pages, ctx, onOpen }: Props) {
+  const flipRef = useRef<HTMLDivElement>(null);
+  useFlip(flipRef, pages.map((p) => p.id).join());
+  const createPage = useDb((s) => s.createPage);
+  return (
+    <div ref={flipRef} className="dblist">
+      {pages.map((page) => (
+        <button key={page.id} data-flip={page.id} className="dblist-row" onClick={() => onOpen(page.id)}>
+          <span className="dblist-icon">
+            <Icon icon={page.icon} fallback="◈" />
+          </span>
+          <span className="dblist-title">{page.title || <span className="placeholder">Untitled</span>}</span>
+          <span className="dblist-props">
+            {props.map((p) => {
+              const v = renderValue({ page, prop: p, ctx });
+              return v ? (
+                <span key={p.id} className={`dblist-prop t-${p.type}`} title={p.name}>
+                  {v}
+                </span>
+              ) : null;
+            })}
+          </span>
+        </button>
+      ))}
+      <button
+        className="dblist-row dblist-new"
+        onClick={async () => {
+          const p = await createPage(view.databaseId);
+          onOpen(p.id);
+        }}
+      >
+        <Plus size={14} /> New
+      </button>
+    </div>
+  );
+}

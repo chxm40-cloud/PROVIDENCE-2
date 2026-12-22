@@ -1,0 +1,573 @@
+/* ───────── Planning → Tracking (Business Central production orders) ───────── */
+
+.track-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.track-bar > .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.track-add {
+  flex: 1;
+  min-width: 280px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 6px 0 14px;
+  height: 42px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text-faint);
+}
+.track-add:focus-within {
+  border-color: var(--accent);
+}
+.track-add input {
+  flex: 1;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  outline: none;
+}
+.track-hint {
+  margin: 8px 0 14px;
+  font-size: 12px;
+}
+.track-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.track-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.te-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+  font-size: 12px;
+}
+.te-head > span {
+  white-space: nowrap;
+  flex: none;
+}
+.te-head > .te-sub {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.te-query {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+.te-head > .te-spacer {
+  flex: 1;
+}
+.te-empty {
+  padding: 8px 0 4px 25px;
+  font-size: 12px;
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  flex: none;
+}
+.pill.ok {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.pill.done {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--ok) 16%, transparent);
+  color: var(--ok);
+}
+.pill.warn {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--warn) 16%, transparent);
+  color: var(--warn);
+}
+.pill.err {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--err) 16%, transparent);
+  color: var(--err);
+  max-width: 420px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.warn-text {
+  color: var(--warn);
+}
+.err-text {
+  color: var(--err);
+}
+
+.track-order {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+}
+.to-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.to-no {
+  font-weight: 600;
+  font-size: 13px;
+}
+.to-desc {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.to-item {
+  font-size: 11px;
+  flex: none;
+}
+
+.to-where {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 12px;
+}
+.to-where .lead {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+.to-where.in_progress .lead {
+  color: var(--accent);
+}
+.to-where.finished .lead {
+  color: var(--ok);
+}
+.to-where .wc {
+  color: var(--text);
+}
+
+.to-steps {
+  display: flex;
+  gap: 3px;
+}
+.to-step {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: default;
+}
+.to-step .bar {
+  position: relative;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.to-step span {
+  font-size: 10px;
+  color: var(--text-faint);
+  text-align: center;
+}
+.to-step.done .bar {
+  background: var(--ok);
+  border-color: transparent;
+  opacity: 0.75;
+}
+.to-step.passed .bar {
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ok) 45%, transparent) 0 3px, transparent 3px 6px);
+  border-color: color-mix(in srgb, var(--ok) 35%, transparent);
+}
+.to-step.current .bar {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.to-step.current .fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--accent);
+}
+.to-step.current span {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.to-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  font-size: 13px;
+}
+.to-m {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.to-m > span:first-child {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.to-m.wide {
+  flex: 1;
+  min-width: 220px;
+}
+.to-m.wide > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.to-qbar {
+  display: block;
+  margin-top: 3px;
+  width: 120px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.to-qbar span {
+  display: block;
+  height: 100%;
+  background: var(--ok);
+}
+.to-toggle {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.to-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.to-table th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--text-faint);
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+}
+.to-table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.to-table tr.current td {
+  color: var(--accent);
+}
+.to-table tr.done td,
+.to-table tr.passed td {
+  color: var(--text-faint);
+}
+
+/* Production order status: Firm Planned orange, Released green, Finished blue. */
+.pill.st-firm,
+.pill.st-released,
+.pill.st-finished {
+  border-color: color-mix(in srgb, var(--st) 40%, transparent);
+  background: color-mix(in srgb, var(--st) 15%, transparent);
+  color: var(--st);
+}
+.pill.st-firm {
+  --st: #d9822b;
+}
+.pill.st-released {
+  --st: #4d9a62;
+}
+.pill.st-finished {
+  --st: #3b82d6;
+}
+
+/* Component tree: tracked subassemblies threaded under their parent order. */
+.te-children {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-left: 14px;
+}
+.te-thread-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 3px 8px 3px 4px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+.te-thread-toggle:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.te-thread {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-left: 22px;
+  margin-left: 6px;
+}
+.track-entry.child {
+  position: relative;
+  gap: 6px;
+}
+/* Elbow from the thread line into each component. */
+.track-entry.child::before {
+  content: "";
+  position: absolute;
+  left: -22px;
+  top: 0;
+  width: 16px;
+  height: 15px;
+  border-bottom: 1px solid var(--border-strong);
+  border-left: 1px solid var(--border-strong);
+  border-bottom-left-radius: 8px;
+}
+/* Thread line down to the next component (none after the last). */
+.te-thread > .track-entry.child:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: -22px;
+  top: 0;
+  bottom: -10px;
+  border-left: 1px solid var(--border-strong);
+}
+.track-entry.child .te-head {
+  min-height: 26px;
+}
+.track-entry.child .te-query {
+  font-size: 13px;
+}
+
+/* Compact one-line order row (components). */
+.to-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 12px;
+  text-align: left;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.to-row:hover {
+  border-color: var(--border-strong);
+}
+.to-row > * {
+  flex: none;
+  white-space: nowrap;
+}
+.to-row .to-desc {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.to-row-where {
+  max-width: 220px;
+  line-height: 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 11.5px;
+}
+.to-row-due {
+  font-size: 11.5px;
+}
+.to-mini {
+  display: inline-flex;
+  gap: 2px;
+}
+.to-mini > span {
+  width: 8px;
+  height: 6px;
+  border-radius: 1px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+.to-mini > .done {
+  background: var(--ok);
+  border-color: transparent;
+  opacity: 0.75;
+}
+.to-mini > .passed {
+  background: color-mix(in srgb, var(--ok) 40%, transparent);
+  border-color: transparent;
+}
+.to-mini > .current {
+  background: var(--accent);
+  border-color: transparent;
+}
+
+/* Text in the tracking view can be selected and copied (order and item numbers). */
+.track {
+  user-select: text;
+}
+.track button,
+.track .pill,
+.track .to-steps,
+.track .to-mini {
+  user-select: none;
+}
+.track .to-row {
+  user-select: text;
+}
+
+.track-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0 14px;
+}
+.track-tools .track-hint {
+  margin: 0;
+}
+
+/* Bill of materials below an order: purchased parts and untracked made parts. */
+.te-order {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.te-parts .te-thread-toggle {
+  flex-wrap: wrap;
+}
+.parts {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0;
+  margin-top: 4px;
+}
+.part {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  min-width: 0;
+}
+.part + .part {
+  border-top: 1px solid var(--border);
+}
+.part > * {
+  flex: none;
+  white-space: nowrap;
+}
+.part-item {
+  width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.part-desc {
+  flex: 1 1 120px;
+  min-width: 80px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.part-qty {
+  min-width: 52px;
+  text-align: right;
+}
+.part-supply {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 440px;
+  font-size: 11.5px;
+  display: inline-flex;
+  flex-direction: column;
+}
+.part-supply > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.part-due {
+  font-size: 11.5px;
+  min-width: 82px;
+  text-align: right;
+}
+.part.consumed .part-desc,
+.part.consumed .part-item {
+  color: var(--text-muted);
+}
+.pill.drw {
+  font-size: 10.5px;
+}
+
+/* Link to a project */
+.te-head > .te-project {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 220px;
+  line-height: 18px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  cursor: pointer;
+}
+.te-project > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.te-project.empty {
+  background: none;
+  border-color: var(--border);
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.te-project.empty.suggest,
+.te-head:hover > .te-project.empty,
+.te-project.empty:focus-visible {
+  opacity: 1;
+}
+.te-project.empty.suggest {
+  border-style: dashed;
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.te-project svg {
+  flex: none;
+  display: block;
+}

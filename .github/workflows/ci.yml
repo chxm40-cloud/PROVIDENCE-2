@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            src-tauri
+            crates/providence-server
+      - run: pnpm install --frozen-lockfile
+      - name: Frontend (typecheck + build)
+        run: pnpm build
+      - name: Rust tests
+        working-directory: src-tauri
+        run: cargo test
+      - name: Windows installer
+        run: pnpm tauri build --no-sign
+      - uses: actions/upload-artifact@v4
+        with:
+          name: providence-windows
+          path: |
+            src-tauri/target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/msi/*.msi
+      - name: Windows server (service)
+        working-directory: crates/providence-server
+        shell: bash
+        run: |
+          cargo build --release
+          dir=out/providence-server-windows-x86_64
+          mkdir -p $dir
+          cp target/release/providence-server.exe ../../deploy/windows/* $dir/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: providence-server-windows-x86_64
+          path: crates/providence-server/out/providence-server-windows-x86_64
+
+  server:
+    # ubuntu-22.04 links against an older glibc, so the binaries run on Raspberry Pi OS
+    # Bookworm and other current Debian/Ubuntu releases.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-linux-gnu
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            crates/providence-core
+            crates/providence-devices
+            crates/providence-server
+      - name: ARM cross compiler
+        run: sudo apt-get update && sudo apt-get install -y gcc-aarch64-linux-gnu
+      - name: Core tests
+        working-directory: crates/providence-core
+        run: cargo test
+      - name: Device tests
+        working-directory: crates/providence-devices
+        run: cargo test
+      - name: Server tests
+        working-directory: crates/providence-server
+        run: cargo test
+      - name: Build (x86_64 and Raspberry Pi aarch64)
+        working-directory: crates/providence-server
+        env:
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
+          CC_aarch64_unknown_linux_gnu: aarch64-linux-gnu-gcc
+        run: |
+          cargo build --release
+          cargo build --release --target aarch64-unknown-linux-gnu
+          for t in x86_64:target/release aarch64:target/aarch64-unknown-linux-gnu/release; do
+            arch=${t%%:*}; dir=out/providence-server-linux-$arch
+            mkdir -p $dir
+            cp ${t#*:}/providence-server ../../deploy/linux/* $dir/
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: providence-server-linux-aarch64
+          path: crates/providence-server/out/providence-server-linux-aarch64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: providence-server-linux-x86_64
+          path: crates/providence-server/out/providence-server-linux-x86_64

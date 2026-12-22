@@ -1,0 +1,443 @@
+/* ───────── Planning ───────── */
+
+.seg {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.seg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 13px;
+}
+.seg button:hover {
+  color: var(--text);
+}
+.seg button.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.seg button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  color: var(--text-muted);
+}
+.seg.small button {
+  height: 24px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.plan-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+/* Gantt */
+.gantt {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+}
+.gantt .g-names {
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+  z-index: 2;
+}
+.gantt .g-head-spacer {
+  height: 48px;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 12px 6px;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-faint);
+  border-bottom: 1px solid var(--border);
+}
+.gantt .g-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  font-size: 13.5px;
+}
+.gantt .g-name:hover {
+  background: var(--hover);
+}
+.gantt .g-name-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gantt .g-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.gantt .g-canvas {
+  position: relative;
+}
+.gantt .g-header {
+  position: relative;
+  height: 48px;
+  border-bottom: 1px solid var(--border);
+}
+.gantt .g-months,
+.gantt .g-ticks {
+  position: relative;
+  height: 24px;
+}
+.gantt .g-month {
+  position: absolute;
+  top: 0;
+  height: 24px;
+  padding: 5px 8px;
+  font-size: 11px;
+  color: var(--text-muted);
+  border-left: 1px solid var(--border);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.gantt .g-tick {
+  position: absolute;
+  top: 0;
+  height: 24px;
+  padding-top: 4px;
+  text-align: center;
+  font-size: 10.5px;
+  color: var(--text-faint);
+}
+.gantt .g-tick.weekend {
+  color: color-mix(in srgb, var(--text-faint) 60%, transparent);
+}
+.gantt .g-tick.today {
+  color: var(--accent);
+  font-weight: 700;
+}
+.gantt .g-body {
+  position: relative;
+  background-image: linear-gradient(to bottom, transparent 37px, var(--border) 37px);
+  background-size: 100% 38px;
+}
+.gantt .g-weekend {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--bg-sunken) 70%, transparent);
+}
+.gantt .g-month-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--border);
+}
+.gantt .g-today {
+  position: absolute;
+  top: -24px;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--accent);
+  z-index: 1;
+}
+.gantt .g-bar {
+  position: absolute;
+  height: 24px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--o) 30%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--o) 65%, transparent);
+  color: var(--text);
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  cursor: grab;
+  z-index: 2;
+  touch-action: none;
+}
+.gantt .g-bar.c-default {
+  --o: var(--accent);
+}
+.gantt .g-bar.dragging {
+  cursor: grabbing;
+  box-shadow: var(--shadow);
+  z-index: 3;
+}
+.gantt .g-progress {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: color-mix(in srgb, var(--o) 45%, transparent);
+  pointer-events: none;
+}
+.gantt .g-label {
+  position: relative;
+  flex: 1;
+  padding: 0 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.gantt .g-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: ew-resize;
+  z-index: 1;
+}
+.gantt .g-handle.l {
+  left: 0;
+}
+.gantt .g-handle.r {
+  right: 0;
+}
+.gantt .g-bar:hover .g-handle {
+  background: color-mix(in srgb, var(--o) 50%, transparent);
+}
+.gantt .g-undated {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--border);
+  padding: 4px 0 8px;
+}
+.gantt .g-undated-row {
+  display: flex;
+  align-items: center;
+  padding-right: 12px;
+}
+.gantt .g-undated-row .g-name {
+  border-bottom: 0;
+  height: 34px;
+  flex: 1;
+}
+
+/* Board */
+.board {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  overflow-x: auto;
+  padding-bottom: 12px;
+}
+.b-col {
+  flex: 0 0 272px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-radius: var(--radius);
+  background: var(--bg-sunken);
+  border: 1px solid transparent;
+  transition: border-color 0.1s, background 0.1s;
+}
+.b-col.over {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.b-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 4px;
+}
+.b-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.b-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  cursor: grab;
+}
+.b-card:hover {
+  border-color: var(--border-strong);
+}
+.b-title {
+  display: flex;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 13.5px;
+}
+.b-prop {
+  display: flex;
+  font-size: 12.5px;
+  min-width: 0;
+}
+.b-new {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 13px;
+}
+.b-new:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+/* Calendar */
+.cal-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.cal-bar h3 {
+  font-size: 17px;
+  margin-right: auto;
+}
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+}
+.cal-wd {
+  padding: 6px 8px;
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-faint);
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.cal-cell {
+  min-height: 118px;
+  padding: 4px 0;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cal-cell.weekend {
+  background: var(--surface-2);
+}
+.cal-cell.out {
+  background: var(--bg-sunken);
+}
+.cal-cell.out .cal-date {
+  color: var(--text-faint);
+}
+.cal-cell.over {
+  background: var(--accent-soft);
+}
+.cal-date {
+  padding: 0 8px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  align-self: flex-end;
+}
+.cal-cell.today .cal-date {
+  background: var(--accent);
+  color: var(--accent-contrast);
+  border-radius: 99px;
+  padding: 0 7px;
+  margin-right: 4px;
+  font-weight: 700;
+}
+.cal-item {
+  margin: 0 4px;
+  padding: 1px 6px;
+  height: 21px;
+  border-radius: 4px;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  background: color-mix(in srgb, var(--o) 24%, var(--surface));
+  color: var(--text);
+}
+.cal-item.c-default {
+  --o: var(--accent);
+}
+.cal-item.cont-l {
+  margin-left: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.cal-item.cont-r {
+  margin-right: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.cal-more {
+  padding: 0 8px;
+  font-size: 11px;
+}
+
+.plan-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* Project tasks on their due day. */
+.cal-task {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.cal-task:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.cal-task-box {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  display: grid;
+  place-items: center;
+}
+.cal-task.done {
+  color: var(--text-faint);
+  text-decoration: line-through;
+}
+.cal-task.late {
+  color: var(--err);
+}

@@ -1,0 +1,20 @@
+[Unit]
+Description=PROVIDENCE headless server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=providence
+Group=providence
+ExecStart=/usr/local/bin/providence-server --data /var/lib/providence --bind 0.0.0.0:7741
+Restart=on-failure
+RestartSec=3
+# Hardening: the server only needs its own data folder.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/providence
+
+[Install]
+WantedBy=multi-user.target

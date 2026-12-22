@@ -1,0 +1,304 @@
+/** All dashboards as cards: search, filter and group by tag, pin to the tab bar. */
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Copy, LayoutDashboard, MoreHorizontal, Pin, PinOff, Plus, Search, Trash2, X } from "lucide-react";
+import { Icon } from "@/app/Icon";
+import { IconPopover } from "@/app/IconPicker";
+import { MenuItem, Popover } from "@/app/Popover";
+import { Tag } from "@/features/database/props/meta";
+import { useCanvas, type Block } from "@/features/canvas/store";
+import { allTags, tagColor, useDashboards, type Dashboard } from "./store";
+import { GlobalVariables } from "./GlobalVariables";
+
+type Sort = "manual" | "name" | "newest";
+const PREFS_KEY = "providence.dashboards.overview";
+
+interface Props {
+  onOpen: (id: string) => void;
+  onCreate: () => void;
+  onDuplicate: (id: string) => void;
+  onDelete: (d: Dashboard) => void;
+}
+
+function readPrefs(): { sort: Sort; group: boolean; globals: boolean } {
+  const base = { sort: "manual" as Sort, group: false, globals: true };
+  try {
+    return { ...base, ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}") };
+  } catch {
+    return base;
+  }
+}
+
+export function DashboardsOverview({ onOpen, onCreate, onDuplicate, onDelete }: Props) {
+  const dashboards = useDashboards((s) => s.dashboards);
+  const byParent = useCanvas((s) => s.byParent);
+  const loadBlocks = useCanvas((s) => s.load);
+  const [q, setQ] = useState("");
+  const [filter, setFilter] = useState<string[]>([]);
+  const [prefs, setPrefs] = useState(readPrefs);
+  const tags = useMemo(() => allTags(dashboards), [dashboards]);
+
+  useEffect(() => localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)), [prefs]);
+  // Block layouts feed the card thumbnails.
+  useEffect(() => {
+    for (const d of dashboards) if (!byParent[d.id]) loadBlocks(d.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dashboards.length]);
+
+  const shown = useMemo(() => {
+    const needle = q.trim().toLowerCase();
+    const list = dashboards.filter(
+      (d) =>
+        filter.every((t) => d.tags.includes(t)) &&
+        (!needle || [d.name, d.description ?? "", ...d.tags].some((s) => s.toLowerCase().includes(needle))),
+    );
+    return list.sort((a, b) =>
+      prefs.sort === "name"
+        ? a.name.localeCompare(b.name)
+        : prefs.sort === "newest"
+          ? b.id.localeCompare(a.id) // uuidv7: ids sort by creation time
+          : a.position - b.position,
+    );
+  }, [dashboards, q, filter, prefs.sort]);
+
+  const groups: { tag: string | null; items: Dashboard[] }[] = prefs.group
+    ? [
+        ...tags.filter((t) => !filter.length || filter.includes(t)).map((t) => ({ tag: t, items: shown.filter((d) => d.tags.includes(t)) })),
+        { tag: null, items: shown.filter((d) => d.tags.length === 0) },
+      ].filter((g) => g.items.length)
+    : [{ tag: null, items: shown }];
+
+  const grid = (items: Dashboard[], withNew: boolean) => (
+    <div className="gallery dash-gallery">
+      {items.map((d) => (
+        <DashCard
+          key={d.id}
+          d={d}
+          blocks={byParent[d.id]}
+          onOpen={() => onOpen(d.id)}
+          onDuplicate={() => onDuplicate(d.id)}
+          onDelete={() => onDelete(d)}
+          onTag={(t) => setFilter((f) => (f.includes(t) ? f : [...f, t]))}
+        />
+      ))}
+      {withNew && (
+        <button className="g-card g-new dash-new" onClick={onCreate}>
+          <Plus size={18} /> New dashboard
+        </button>
+      )}
+    </div>
+  );
+
+  return (
+    <div className="dash-overview">
+      <div className="dash-ov-bar">
+        <label className="ip-search dash-search">
+          <Search size={13} />
+          <input placeholder="Search dashboards…" value={q} onChange={(e) => setQ(e.target.value)} />
+          {q && (
+            <button className="icon-btn" onClick={() => setQ("")} aria-label="Clear search">
+              <X size={12} />
+            </button>
+          )}
+        </label>
+        <div className="seg small">
+          {(["manual", "name", "newest"] as Sort[]).map((s) => (
+            <button key={s} className={prefs.sort === s ? "on" : ""} onClick={() => setPrefs((p) => ({ ...p, sort: s }))}>
+              {s === "manual" ? "Manual" : s === "name" ? "A–Z" : "Newest"}
+            </button>
+          ))}
+        </div>
+        <label className="ip-check mono muted">
+          <input type="checkbox" checked={prefs.group} onChange={(e) => setPrefs((p) => ({ ...p, group: e.target.checked }))} />
+          Group by tag
+        </label>
+        <span className="mono muted dash-count">
+          {shown.length}/{dashboards.length}
+        </span>
+      </div>
+
+      {tags.length > 0 && (
+        <div className="dash-tag-filter">
+          {tags.map((t) => (
+            <button
+              key={t}
+              className={`tag-chip ${filter.includes(t) ? "on" : ""}`}
+              onClick={() => setFilter((f) => (f.includes(t) ? f.filter((x) => x !== t) : [...f, t]))}
+            >
+              <Tag color={tagColor(t)}>{t}</Tag>
+            </button>
+          ))}
+          {filter.length > 0 && (
+            <button className="link-btn mono" onClick={() => setFilter([])}>
+              clear
+            </button>
+          )}
+        </div>
+      )}
+
+      <GlobalVariables
+        dashboards={dashboards}
+        byParent={byParent}
+        open={prefs.globals}
+        onToggle={() => setPrefs((p) => ({ ...p, globals: !p.globals }))}
+        onOpen={onOpen}
+      />
+
+      {shown.length === 0 && dashboards.length > 0 && <div className="inbox-empty mono muted">No dashboards match.</div>}
+
+      {groups.map((g, i) => (
+        <section key={g.tag ?? "_"} className="dash-group">
+          {prefs.group && (
+            <div className="section-label dash-group-label">
+              {g.tag ? <Tag color={tagColor(g.tag)}>{g.tag}</Tag> : "Untagged"}
+              <span className="mono muted">{g.items.length}</span>
+            </div>
+          )}
+          {grid(g.items, i === groups.length - 1 && !q && !filter.length)}
+        </section>
+      ))}
+      {groups.length === 0 && grid([], true)}
+    </div>
+  );
+}
+
+function DashCard({
+  d,
+  blocks,
+  onOpen,
+  onDuplicate,
+  onDelete,
+  onTag,
+}: {
+  d: Dashboard;
+  blocks?: Block[];
+  onOpen: () => void;
+  onDuplicate: () => void;
+  onDelete: () => void;
+  onTag: (t: string) => void;
+}) {
+  const update = useDashboards((s) => s.update);
+  const more = useRef<HTMLButtonElement>(null);
+  const iconBtn = useRef<HTMLButtonElement>(null);
+  const [menu, setMenu] = useState(false);
+  const [picking, setPicking] = useState(false);
+
+  return (
+    <div
+      className={`g-card dash-card ${d.pinned ? "pinned" : ""}`}
+      role="button"
+      tabIndex={0}
+      onClick={onOpen}
+      onKeyDown={(e) => e.key === "Enter" && e.target === e.currentTarget && onOpen()}
+    >
+      <div className="g-cover dash-thumb">
+        <Thumb blocks={blocks} icon={d.icon} />
+        <div className="dash-card-actions" onClick={(e) => e.stopPropagation()}>
+          <button
+            className={`icon-btn ${d.pinned ? "on" : ""}`}
+            title={d.pinned ? "Unpin from tab bar" : "Pin to tab bar"}
+            onClick={() => update(d.id, { pinned: !d.pinned })}
+          >
+            {d.pinned ? <PinOff size={14} /> : <Pin size={14} />}
+          </button>
+          <button ref={more} className="icon-btn" title="More" onClick={() => setMenu(true)}>
+            <MoreHorizontal size={14} />
+          </button>
+        </div>
+      </div>
+      <div className="g-body">
+        <div className="g-title dash-card-title">
+          <button
+            ref={iconBtn}
+            className="dash-card-icon"
+            title="Change icon"
+            onClick={(e) => {
+              e.stopPropagation();
+              setPicking(true);
+            }}
+          >
+            <Icon icon={d.icon} fallback={<LayoutDashboard size={15} />} />
+          </button>
+          <span className="dash-card-name">{d.name}</span>
+        </div>
+        {d.description && <div className="dash-card-desc muted">{d.description}</div>}
+        <div className="tags">
+          {d.tags.map((t) => (
+            <button
+              key={t}
+              className="tag-chip"
+              onClick={(e) => {
+                e.stopPropagation();
+                onTag(t);
+              }}
+              title={`Filter by ${t}`}
+            >
+              <Tag color={tagColor(t)}>{t}</Tag>
+            </button>
+          ))}
+        </div>
+        <div className="mono muted dash-card-meta">{blocks ? `${blocks.length} block${blocks.length === 1 ? "" : "s"}` : "…"}
+          {d.pinned && (
+            <span className="dash-pinned">
+              <Pin size={10} /> pinned
+            </span>
+          )}</div>
+      </div>
+
+      <div onClick={(e) => e.stopPropagation()}>
+        <IconPopover anchor={iconBtn} open={picking} onClose={() => setPicking(false)} value={d.icon} onPick={(icon) => update(d.id, { icon })} />
+        <Popover anchor={more} open={menu} onClose={() => setMenu(false)} width={200} align="end">
+          <div className="editor">
+            <MenuItem icon={d.pinned ? <PinOff size={14} /> : <Pin size={14} />} onClick={() => (update(d.id, { pinned: !d.pinned }), setMenu(false))}>
+              {d.pinned ? "Unpin from tabs" : "Pin to tabs"}
+            </MenuItem>
+            <MenuItem icon={<Copy size={14} />} onClick={() => (onDuplicate(), setMenu(false))}>
+              Duplicate
+            </MenuItem>
+            <MenuItem icon={<Trash2 size={14} />} danger onClick={() => (onDelete(), setMenu(false))}>
+              Delete
+            </MenuItem>
+          </div>
+        </Popover>
+      </div>
+    </div>
+  );
+}
+
+/** A miniature of the dashboard's block layout. */
+function Thumb({ blocks, icon }: { blocks?: Block[]; icon?: string }) {
+  if (!blocks || blocks.length === 0)
+    return (
+      <span className="g-cover-icon">
+        <Icon icon={icon} fallback={<LayoutDashboard size={30} strokeWidth={1.4} />} />
+      </span>
+    );
+  const rows = Math.max(8, ...blocks.map((b) => b.layout.y + b.layout.h));
+  return (
+    <div className="dash-mini">
+      {blocks.map((b) => (
+        <span
+          key={b.id}
+          className={`dash-mini-b k-${kind(b.type)}`}
+          style={{
+            left: `${(b.layout.x / 12) * 100}%`,
+            width: `${(b.layout.w / 12) * 100}%`,
+            top: `${(b.layout.y / rows) * 100}%`,
+            height: `${(b.layout.h / rows) * 100}%`,
+          }}
+        />
+      ))}
+      {icon && (
+        <span className="dash-mini-icon">
+          <Icon icon={icon} />
+        </span>
+      )}
+    </div>
+  );
+}
+
+function kind(t: Block["type"]): "live" | "math" | "text" | "other" {
+  if (["value", "gauge", "trend", "lamp", "slider", "timer", "clock"].includes(t)) return "live";
+  if (["graph", "latex", "lua"].includes(t)) return "math";
+  if (["text", "callout"].includes(t)) return "text";
+  return "other";
+}

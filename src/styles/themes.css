@@ -1,0 +1,141 @@
+/*
+ * Theme tokens. Five themes, selected with <html data-theme="...">.
+ * Components must only use these variables, never raw colours.
+ */
+:root,
+[data-theme="dark-gold"] {
+  color-scheme: dark;
+  --bg: #0e0d0b;
+  --bg-sunken: #0a0908;
+  --surface: #161512;
+  --surface-2: #1d1b17;
+  --hover: #23211c;
+  --border: #2a2720;
+  --border-strong: #3b362b;
+  --text: #ece7da;
+  --text-muted: #9a937f;
+  --text-faint: #635d4f;
+  --accent: #d4a72c;
+  --accent-strong: #e8bd45;
+  --accent-soft: rgba(212, 167, 44, 0.14);
+  --accent-contrast: #15120a;
+  --focus: rgba(212, 167, 44, 0.55);
+  --shadow: 0 18px 50px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.4);
+  --ok: #7fb069;
+  --warn: #e0a43a;
+  --err: #e0675a;
+}
+
+[data-theme="dark-gray"] {
+  color-scheme: dark;
+  --bg: #0f0f10;
+  --bg-sunken: #0a0a0b;
+  --surface: #161618;
+  --surface-2: #1c1c1f;
+  --hover: #232326;
+  --border: #29292d;
+  --border-strong: #3a3a3f;
+  --text: #e7e7e9;
+  --text-muted: #8f8f96;
+  --text-faint: #5c5c63;
+  --accent: #b4b4bb;
+  --accent-strong: #d6d6dc;
+  --accent-soft: rgba(180, 180, 187, 0.12);
+  --accent-contrast: #111113;
+  --focus: rgba(180, 180, 187, 0.5);
+  --shadow: 0 18px 50px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.4);
+  --ok: #7fb069;
+  --warn: #d9a441;
+  --err: #e0675a;
+}
+
+[data-theme="light-gray"] {
+  color-scheme: light;
+  --bg: #f6f6f5;
+  --bg-sunken: #efefed;
+  --surface: #ffffff;
+  --surface-2: #fafaf9;
+  --hover: #ededeb;
+  --border: #e2e2df;
+  --border-strong: #cdcdc9;
+  --text: #1c1c1b;
+  --text-muted: #6a6a66;
+  --text-faint: #9d9d98;
+  --accent: #4a4a47;
+  --accent-strong: #2a2a28;
+  --accent-soft: rgba(74, 74, 71, 0.09);
+  --accent-contrast: #ffffff;
+  --focus: rgba(74, 74, 71, 0.45);
+  --shadow: 0 18px 50px rgba(20, 20, 18, 0.14), 0 0 0 1px rgba(20, 20, 18, 0.06);
+  --ok: #3f8f4a;
+  --warn: #b7791f;
+  --err: #c2453a;
+}
+
+[data-theme="light-blue"] {
+  color-scheme: light;
+  --bg: #f5f7fa;
+  --bg-sunken: #edf0f5;
+  --surface: #ffffff;
+  --surface-2: #f9fafc;
+  --hover: #e9eef6;
+  --border: #dfe4ec;
+  --border-strong: #c7cfdc;
+  --text: #19202b;
+  --text-muted: #5f6b7d;
+  --text-faint: #97a1b0;
+  --accent: #2563eb;
+  --accent-strong: #1d4ed8;
+  --accent-soft: rgba(37, 99, 235, 0.1);
+  --accent-contrast: #ffffff;
+  --focus: rgba(37, 99, 235, 0.45);
+  --shadow: 0 18px 50px rgba(25, 32, 43, 0.14), 0 0 0 1px rgba(25, 32, 43, 0.06);
+  --ok: #2f8a4c;
+  --warn: #b7791f;
+  --err: #c93a3a;
+}
+
+[data-theme="dark-blue"] {
+  color-scheme: dark;
+  --bg: #0b0d12;
+  --bg-sunken: #08090d;
+  --surface: #12151c;
+  --surface-2: #181c25;
+  --hover: #1e2330;
+  --border: #252b38;
+  --border-strong: #353d4f;
+  --text: #e4e8f0;
+  --text-muted: #8d96a8;
+  --text-faint: #5a6273;
+  --accent: #4f86f7;
+  --accent-strong: #6d9bff;
+  --accent-soft: rgba(79, 134, 247, 0.15);
+  --accent-contrast: #ffffff;
+  --focus: rgba(79, 134, 247, 0.55);
+  --shadow: 0 18px 50px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.4);
+  --ok: #6fb382;
+  --warn: #e0a43a;
+  --err: #e0675a;
+}
+
+/* Chart series slots (validated categorical palette), stepped per surface. */
+[data-theme^="dark"] {
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --series-7: #9887ef;
+  --series-8: #eb6263;
+}
+[data-theme^="light"] {
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-7: #6a4ce2;
+  --series-8: #ec4647;
+}

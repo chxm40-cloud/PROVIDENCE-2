@@ -1,0 +1,429 @@
+/* ───────── Files: viewer, File block, Documentation tab ───────── */
+
+.file-note {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  min-height: 80px;
+  padding: 16px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+.file-err {
+  color: var(--err);
+  font-size: 12px;
+}
+.file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file-img,
+.file-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.file-img {
+  cursor: zoom-in;
+}
+.file-text {
+  height: 100%;
+  margin: 0;
+  padding: 12px 14px;
+  overflow: auto;
+  font-size: 12px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  outline: none;
+}
+.file-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  padding: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* PDF */
+.pdf {
+  position: relative;
+  height: 100%;
+}
+.pdf-scroll {
+  position: relative;
+  height: 100%;
+  overflow: auto;
+  padding: 12px;
+  background: var(--bg-sunken);
+  outline: none;
+  scrollbar-gutter: stable;
+}
+.pdf-page {
+  position: relative;
+  margin: 0 auto 12px;
+  background: #fff;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+}
+.pdf-page:last-child {
+  margin-bottom: 0;
+}
+.pdf-page > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.pdf-bar {
+  position: absolute;
+  right: 20px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 11px;
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.pdf:hover .pdf-bar,
+.pdf:focus-within .pdf-bar {
+  opacity: 1;
+}
+.pdf-pages {
+  margin-right: 6px;
+  white-space: nowrap;
+}
+.pdf-pages input {
+  width: 2.6em;
+  padding: 1px 2px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  text-align: right;
+}
+.pdf-zoom {
+  min-width: 3.4em;
+  text-align: center;
+}
+/* Invisible text over the drawn page, so it can be selected and copied (after pdf.js's own sheet). */
+.pdf-page .textLayer {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  text-align: initial;
+  text-size-adjust: none;
+  transform-origin: 0 0;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+.pdf-page .textLayer :is(span, br) {
+  position: absolute;
+  color: transparent;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+  user-select: text;
+}
+.pdf-page .textLayer > :not(.markedContent),
+.pdf-page .textLayer .markedContent span:not(.markedContent) {
+  z-index: 1;
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+.pdf-page .textLayer .markedContent {
+  display: contents;
+}
+.pdf-page .textLayer ::selection {
+  background: rgba(0, 100, 255, 0.28);
+}
+
+/* Full-screen viewer */
+.file-lb {
+  align-items: center;
+  justify-content: center;
+}
+.file-lb-card {
+  display: flex;
+  flex-direction: column;
+  width: min(1180px, 94vw);
+  height: 94vh;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.file-lb-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.file-lb-bar .mono {
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.file-lb-bar .te-spacer {
+  flex: 1;
+}
+.file-lb-body {
+  flex: 1;
+  min-height: 0;
+}
+
+/* File block */
+.file-block {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.file-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.file-bar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 14px 3px 10px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.file-bar > svg {
+  flex: none;
+}
+.file-bar .file-name {
+  flex: 1;
+  margin: 0 6px;
+}
+.file-bar .icon-btn {
+  opacity: 0;
+}
+.blk:hover .file-bar .icon-btn,
+.file-bar .icon-btn:focus-visible {
+  opacity: 1;
+}
+.file-empty {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.file-drop {
+  flex: 1;
+  min-height: 84px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 1px dashed var(--border-strong);
+  border-radius: inherit;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.file-drop:hover {
+  color: var(--text);
+  border-color: var(--accent);
+}
+.file-drop .mono {
+  font-size: 11px;
+}
+.file-from {
+  flex: none;
+  max-height: 60%;
+  overflow: auto;
+  padding: 8px;
+}
+.file-from > .mono {
+  display: block;
+  padding: 0 8px 4px;
+  font-size: 11px;
+}
+
+/* Documentation tab */
+.docs {
+  margin: 16px 64px 40px;
+  border-radius: var(--radius);
+}
+.docs.over {
+  outline: 2px dashed var(--accent);
+  outline-offset: 10px;
+}
+.docs-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-size: 12px;
+}
+.docs-head .te-spacer {
+  flex: 1;
+}
+.docs-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text-muted);
+}
+.docs-search:focus-within {
+  border-color: var(--accent);
+}
+.docs-search input {
+  width: 150px;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+}
+.docs-error {
+  margin-bottom: 12px;
+  font-size: 12.5px;
+  color: var(--err);
+}
+.docs-none {
+  font-size: 12px;
+}
+.docs-group {
+  margin-bottom: 18px;
+}
+.docs-group .section-label .muted {
+  margin-left: 6px;
+}
+.docs-list {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.doc-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  padding: 5px 8px 5px 12px;
+}
+.doc-row + .doc-row {
+  border-top: 1px solid var(--border);
+}
+.doc-row:hover {
+  background: var(--hover);
+}
+.doc-icon {
+  flex: none;
+  color: var(--accent);
+}
+.doc-name {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.doc-rename {
+  flex: 1;
+  min-width: 0;
+}
+.doc-meta {
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.doc-date {
+  min-width: 92px;
+  text-align: right;
+}
+.doc-actions {
+  display: inline-flex;
+  flex: none;
+}
+.docs-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+}
+.doc-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+}
+.doc-card:hover {
+  border-color: var(--border-strong);
+}
+.doc-thumb {
+  display: grid;
+  place-items: center;
+  height: 150px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-sunken);
+  color: var(--text-muted);
+  overflow: hidden;
+  cursor: pointer;
+}
+.doc-thumb :is(img, canvas) {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  object-position: top;
+}
+.doc-card-foot {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 6px 6px 8px 10px;
+}
+.doc-card-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.doc-card .doc-name {
+  flex: none;
+  font-size: 13px;
+  padding: 2px 0;
+}

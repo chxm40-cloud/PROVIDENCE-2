@@ -1,0 +1,172 @@
+/* ───────── Late-work alerts (Home panel, sidebar badge) ───────── */
+
+.alerts {
+  margin-bottom: 8px;
+}
+.alerts-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.alerts-head .section-label {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.alerts-count {
+  font-size: 11px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.alerts-count .err {
+  color: var(--err);
+}
+.alerts-count .warn {
+  color: var(--warn);
+}
+.alerts-card {
+  padding-top: 2px;
+  padding-bottom: 2px;
+  max-height: 480px;
+  overflow: auto;
+}
+
+.alert-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0 10px 10px;
+  border-bottom: 1px solid var(--border);
+  box-shadow: inset 3px 0 0 var(--warn);
+}
+.alert-row.overdue {
+  box-shadow: inset 3px 0 0 var(--err);
+}
+.alert-row.acknowledged,
+.alert-row.snoozed {
+  box-shadow: inset 3px 0 0 var(--border-strong);
+  opacity: 0.75;
+}
+.alert-row:last-child {
+  border-bottom: 0;
+}
+.alert-sev {
+  flex: none;
+  margin-top: 2px;
+}
+.alert-sev.err {
+  color: var(--err);
+}
+.alert-sev.warn {
+  color: var(--warn);
+}
+.alert-main {
+  flex: 1;
+  min-width: 0;
+}
+.alert-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.alert-title:hover .row-label {
+  color: var(--accent-strong);
+}
+.alert-title .row-label {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.alert-icon {
+  width: 16px;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  color: var(--text-muted);
+}
+.alert-context {
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.alert-reason {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-top: 3px;
+  font-size: 12px;
+}
+.alert-reason .err {
+  color: var(--err);
+}
+.alert-reason .warn {
+  color: var(--warn);
+}
+.alert-more {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-left: -2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.alert-reasons {
+  margin: 4px 0 0 16px;
+  padding: 0;
+  font-size: 12px;
+  list-style: "· ";
+}
+.alert-when {
+  flex: none;
+  font-size: 12px;
+  margin-top: 2px;
+  white-space: nowrap;
+}
+.alert-when.err {
+  color: var(--err);
+}
+.alert-actions {
+  flex: none;
+  display: flex;
+  gap: 2px;
+  margin-top: -4px;
+}
+
+/* Sidebar badge on Home */
+.nav-badge {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+  color: #fff;
+  background: var(--warn);
+  pointer-events: none;
+}
+.nav-badge.err {
+  color: #fff;
+  background: var(--err);
+}
