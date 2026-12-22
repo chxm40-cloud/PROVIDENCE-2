@@ -9,6 +9,13 @@
 - **Copy for OneNote**: a page or the selected blocks as editable text, tables and pictures,
   ending with a link to the published report.
 - **Don't share**: mark blocks as private to keep them out of every PDF, export and copy.
+- **Build from a page**: the Claude button on a page copies a request for a CODESYS program or
+  a SolidWorks part. Claude reads the page, now with its tables, sections and tabs, and works
+  through the CODESYS or SolidWorks MCP server.
+- **3D models from Claude**: Claude can put a STEP, STL or 3MF export on a page, and updates it
+  when the same file is exported again.
+- **Home → Connections** shows CODESYS next to SolidWorks, with the open project and whether
+  Claude's MCP server for it is running.
 
 ## 1.1.0 (2026-12-22)
 

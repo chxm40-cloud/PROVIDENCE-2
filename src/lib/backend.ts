@@ -112,6 +112,20 @@ export interface SolidWorksStatus {
   windowTitle: string | null;
   document: string | null;
   unsaved: boolean;
+  /** Claude has the SolidWorks MCP server running. */
+  mcp: boolean;
+}
+
+export interface CodesysStatus {
+  running: boolean;
+  runningFor: number | null;
+  windowTitle: string | null;
+  project: string | null;
+  unsaved: boolean;
+  /** Claude has the CODESYS MCP server running. */
+  mcp: boolean;
+  /** The IDE runs the MCP listener, so Claude can edit the open project. */
+  listener: boolean;
 }
 
 export interface SystemStatus {
@@ -119,6 +133,7 @@ export interface SystemStatus {
   os: string | null;
   uptimeSecs: number;
   solidworks: SolidWorksStatus;
+  codesys: CodesysStatus;
 }
 
 /** Machine status. In a browser there is no process access, so this returns null. */

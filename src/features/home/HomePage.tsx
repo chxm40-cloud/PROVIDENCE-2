@@ -73,7 +73,15 @@ type Conn = {
   detail: string;
   state: "ok" | "off" | "planned";
   note: string;
+  /** Tooltip of the detail line. */
+  title?: string | null;
 };
+
+/** "running 2h 05m · mcp on" for a program that Claude reaches through a local MCP server. */
+function toolNote(t: { running: boolean; runningFor: number | null; mcp: boolean } | undefined, mcp = "mcp on"): string {
+  if (!isTauri) return "desktop only";
+  return `${t?.running ? `running ${duration(t.runningFor ?? 0)}` : "not running"} · ${t?.mcp ? mcp : "mcp off"}`;
+}
 
 export function HomePage() {
   const now = useNow();
@@ -222,12 +230,22 @@ export function HomePage() {
   }, [pages, properties, projectsId]);
 
   const sw = sys?.solidworks;
+  const cds = sys?.codesys;
   const connections = [
     {
       name: "SolidWorks",
       detail: sw?.running ? (sw.document ? `${sw.document}${sw.unsaved ? " · unsaved" : ""}` : "no document open") : "SLDWORKS.exe",
       state: sw?.running ? "ok" : "off",
-      note: !isTauri ? "desktop only" : sw?.running ? `running ${duration(sw.runningFor ?? 0)}` : "not running",
+      note: toolNote(sw),
+      title: sw?.windowTitle,
+    },
+    {
+      name: "CODESYS",
+      detail: cds?.running ? (cds.project ? `${cds.project}${cds.unsaved ? " · unsaved" : ""}` : "no project open") : "CODESYS.exe",
+      state: cds?.running ? "ok" : "off",
+      // Without the listener in the IDE, Claude reads the last saved project and can't write.
+      note: toolNote(cds, cds?.running ? (cds.listener ? "mcp live" : "mcp read only") : undefined),
+      title: cds?.windowTitle,
     },
     {
       name: "Claude desktop",
@@ -271,7 +289,7 @@ export function HomePage() {
           <div className="row" key={c.name}>
             <div>
               <div className="row-label">{c.name}</div>
-              <div className="mono muted home-conn-detail" title={c.name === "SolidWorks" ? (sw?.windowTitle ?? undefined) : undefined}>
+              <div className="mono muted home-conn-detail" title={c.title ?? undefined}>
                 {c.detail}
               </div>
             </div>
