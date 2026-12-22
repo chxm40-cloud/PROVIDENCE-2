@@ -16,6 +16,13 @@
   or play it full screen. It waits while you use the dashboard on screen.
 - **Inbox badge** in the sidebar with the number of items to review.
 - Fixed: *Change cover* disappeared when you pointed at it on pages with an icon.
+- **Build from a page**: the Claude button on a page copies a request for a CODESYS program or
+  a SolidWorks part. Claude reads the page, now with its tables, sections and tabs, and works
+  through the CODESYS or SolidWorks MCP server.
+- **3D models from Claude**: Claude can put a STEP, STL or 3MF export on a page, and updates it
+  when the same file is exported again.
+- **Home → Connections** shows CODESYS next to SolidWorks, with the open project and whether
+  Claude's MCP server for it is running.
 
 ## 1.1.0 (2026-12-22)
 

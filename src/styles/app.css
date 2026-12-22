@@ -1644,3 +1644,10 @@ input[type="range"] {
 .nav-row.hidden-section > svg, .nav-row.hidden-section > span { opacity: 0.4; }
 .nav-row.hidden-section span { text-decoration: line-through; text-decoration-color: var(--text-faint); }
 .nav-row.hidden-section .nav-eye { color: var(--text-muted); }
+
+/* A line of explanation under the items of a popover menu. */
+.pop-hint {
+  padding: 6px 10px 4px;
+  font-size: 11px;
+  line-height: 1.45;
+}

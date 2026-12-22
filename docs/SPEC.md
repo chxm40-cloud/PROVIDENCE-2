@@ -229,7 +229,7 @@ notification per change. Thresholds, sources and muted databases are in Settings
 ## Home
 
 - Clock, globe, project tiles, deadlines, alerts, recent changes, milestones, a daily
-  highlight, and connections (Claude desktop, SolidWorks, devices).
+  highlight, and connections (Claude desktop, SolidWorks, CODESYS, devices).
 - **Ambient view**: a horizon, pixel globe or contours backdrop with a pinned dashboard, page
   or dashboard group. A group rotates through its dashboards, and waits for 30 seconds after
   the last movement or key press in it.
@@ -243,10 +243,15 @@ notification per change. Thresholds, sources and muted databases are in Settings
   - Read: `list_databases`, `list_projects`, `get_project`, `get_page`, `search_pages`,
     `query_database`, `list_inbox_items`, `list_alerts`
   - Write: `create_inbox_item` (deduplicated on `source_ref`), `update_project_property`,
-    `append_page_note`
+    `append_page_note`, `add_model_to_page` (copies a STEP, STL or 3MF file into the app)
+  - Build: `get_build_context` (a page plus the steps for CODESYS or SolidWorks)
   - Business Central: `list_tracking_requests`, `save_tracking_snapshot`,
     `track_production`, `link_tracking_to_project`, `list_bom_requests`, `save_bom`
-- **Prompts**: `scan_for_tasks`, `project_briefing`, `refresh_tracking`, `alerts_digest`.
+- **Prompts**: `scan_for_tasks`, `project_briefing`, `refresh_tracking`, `alerts_digest`,
+  `codesys_from_page`, `solidworks_from_page`.
+- **Building from a page** uses the user's CODESYS and SolidWorks MCP servers next to this
+  one. Claude carries the page to them and the result back; the servers don't call each
+  other. CODESYS work stops at a project the user reviews: nothing is downloaded to a PLC.
 - Claude files findings in the Inbox and changes project properties only when asked.
 - **Inbox**: *Add to project* makes a task with the due date, the context and a link to the
   source. *New project* creates one, tracking any order numbers that came with it. Dismissed

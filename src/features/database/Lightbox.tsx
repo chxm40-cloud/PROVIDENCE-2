@@ -5,7 +5,7 @@ import { AmbientBackground, homeLayout } from "@/features/home/Ambient";
 import { useBackdrops } from "@/app/backdrop";
 import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Boxes, ChevronDown, Download, FileDown, FileType, ChevronUp, Factory, FolderOpen, Blocks, Image, ListTodo, Maximize2, Minimize2, SquareArrowOutUpRight, Plus, Share2, Smile, Trash2, X } from "lucide-react";
+import { Bot, Box, Boxes, Check, ChevronDown, Cpu, Download, FileDown, FileType, ChevronUp, Factory, FolderOpen, Blocks, Image, ListTodo, Maximize2, Minimize2, SquareArrowOutUpRight, Plus, Share2, Smile, Trash2, X } from "lucide-react";
 import { activeSection, openWindow } from "@/lib/windows";
 import { isTopLightbox, useNavHandler } from "@/lib/nav";
 import { ProjectBom } from "@/features/bom/ProjectBom";
@@ -18,6 +18,7 @@ import { useTracking } from "@/features/planning/tracking/store";
 import { ProjectProduction } from "@/features/planning/tracking/ProjectProduction";
 import { MenuItem, Popover } from "@/app/Popover";
 import { exportMarkdown, exportPdf } from "@/features/canvas/exportPage";
+import { buildRequest, type BuildTarget } from "@/features/canvas/buildRequest";
 import { Icon } from "@/app/Icon";
 import { IconPopover } from "@/app/IconPicker";
 import { ErrorBoundary } from "@/app/ErrorBoundary";
@@ -69,6 +70,15 @@ export function Lightbox({ pageId, ctx, order, onNavigate, onClose }: Props) {
   const exportBtn = useRef<HTMLButtonElement>(null);
   const [exportOpen, setExportOpen] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const buildBtn = useRef<HTMLButtonElement>(null);
+  const [buildOpen, setBuildOpen] = useState(false);
+  const [requested, setRequested] = useState(false);
+  const copyBuild = async (target: BuildTarget) => {
+    setBuildOpen(false);
+    await navigator.clipboard.writeText(buildRequest(target, page?.title ?? "", pageId));
+    setRequested(true);
+    setTimeout(() => setRequested(false), 2500);
+  };
   const [addPropOpen, setAddPropOpen] = useState(false);
   const [title, setTitle] = useState(page?.title ?? "");
   /** Pages opened from inside other pages: the parents, outermost first, for the breadcrumb. */
@@ -192,6 +202,24 @@ export function Lightbox({ pageId, ctx, order, onNavigate, onClose }: Props) {
           >
             <SquareArrowOutUpRight size={15} />
           </button>
+          <button
+            ref={buildBtn}
+            className="icon-btn"
+            onClick={() => setBuildOpen(true)}
+            title={requested ? "Copied, paste it in Claude" : "Build from this page with Claude"}
+            aria-haspopup="menu"
+          >
+            {requested ? <Check size={15} /> : <Bot size={15} />}
+          </button>
+          <Popover anchor={buildBtn} open={buildOpen} onClose={() => setBuildOpen(false)} width={260} align="end">
+            <MenuItem icon={<Cpu size={14} />} onClick={() => void copyBuild("codesys")}>
+              CODESYS program
+            </MenuItem>
+            <MenuItem icon={<Box size={14} />} onClick={() => void copyBuild("solidworks")}>
+              SolidWorks part
+            </MenuItem>
+            <div className="mono muted pop-hint">Copies a request to paste into Claude, which reads this page and builds from it.</div>
+          </Popover>
           <button ref={exportBtn} className="icon-btn" onClick={() => setExportOpen(true)} title="Share or export" aria-haspopup="menu">
             <Download size={15} />
           </button>
