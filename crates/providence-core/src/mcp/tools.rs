@@ -7,11 +7,11 @@ use std::collections::HashMap;
 use crate::db::Db;
 use crate::records::{self, Record, RecordInput};
 
-type R<T> = Result<T, String>;
+pub(super) type R<T> = Result<T, String>;
 
 // ── Schema helpers ───────────────────────────────────────────────────────────
 
-fn s(v: &Value, k: &str) -> Option<String> {
+pub(super) fn s(v: &Value, k: &str) -> Option<String> {
     v.get(k).and_then(Value::as_str).map(str::to_string).filter(|x| !x.trim().is_empty())
 }
 
@@ -63,14 +63,14 @@ pub fn touch(db: &Db, client: &str) {
     }
 }
 
-struct Model {
+pub(super) struct Model {
     databases: Vec<Record>,
     props: HashMap<String, Vec<Record>>, // database id → properties
     pages: Vec<Record>,
 }
 
 impl Model {
-    fn load(db: &Db) -> R<Self> {
+    pub(super) fn load(db: &Db) -> R<Self> {
         let databases = list(db, "databases", None)?;
         let mut props: HashMap<String, Vec<Record>> = HashMap::new();
         for p in list(db, "properties", None)? {
@@ -111,7 +111,7 @@ impl Model {
     }
 
     /// Resolve a page by id, unique id ("PRJ-4") or title (exact, then unique partial match).
-    fn page(&self, key: &str, db_id: Option<&str>) -> R<&Record> {
+    pub(super) fn page(&self, key: &str, db_id: Option<&str>) -> R<&Record> {
         let pool: Vec<&Record> = self.pages.iter().filter(|p| db_id.map_or(true, |d| p.parent_id.as_deref() == Some(d))).collect();
         let k = key.trim().to_lowercase();
         if let Some(p) = pool.iter().find(|p| p.id == key) {
@@ -229,27 +229,66 @@ fn escape_html(t: &str) -> String {
     t.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
+/// Every block of a canvas in reading order, each container followed by what is inside it.
+/// The flag says the block, or a container around it, is marked "don't share".
+pub(super) fn page_blocks(db: &Db, page_id: &str) -> R<Vec<(Record, bool)>> {
+    fn walk(db: &Db, parent: &str, private: bool, depth: usize, out: &mut Vec<(Record, bool)>) -> R<()> {
+        let mut blocks = list(db, "blocks", Some(parent))?;
+        blocks.sort_by(|a, b| a.position.partial_cmp(&b.position).unwrap_or(std::cmp::Ordering::Equal));
+        for b in blocks {
+            let private = private || b.data.pointer("/data/private").and_then(Value::as_bool) == Some(true);
+            let inner: Vec<String> = match b.data["type"].as_str() {
+                Some("section" | "scroll") => vec![b.id.clone()],
+                Some("tabs") => tabs(&b.data["data"]).iter().filter_map(|t| s(t, "id")).map(|t| format!("{}.{t}", b.id)).collect(),
+                _ => Vec::new(),
+            };
+            out.push((b, private));
+            if depth < 8 {
+                for i in inner {
+                    walk(db, &i, private, depth + 1, out)?;
+                }
+            }
+        }
+        Ok(())
+    }
+    let mut out = Vec::new();
+    walk(db, page_id, false, 0, &mut out)?;
+    Ok(out)
+}
+
+fn tabs(data: &Value) -> Vec<Value> {
+    data.get("tabs").and_then(Value::as_array).cloned().unwrap_or_default()
+}
+
 /// Plain text of a page's canvas blocks, top to bottom.
 fn page_text(db: &Db, page_id: &str) -> R<Vec<Value>> {
-    let mut blocks = list(db, "blocks", Some(page_id))?;
-    blocks.sort_by(|a, b| a.position.partial_cmp(&b.position).unwrap_or(std::cmp::Ordering::Equal));
-    Ok(blocks
+    Ok(page_blocks(db, page_id)?
         .iter()
-        .filter_map(|b| {
+        .filter_map(|(b, private)| {
             let ty = s(&b.data, "type")?;
             let d = b.data.get("data").cloned().unwrap_or(json!({}));
             let text = match ty.as_str() {
                 "text" => strip_html(d.get("html").and_then(Value::as_str).unwrap_or("")),
                 "callout" => s(&d, "text").unwrap_or_default(),
                 "bookmark" => s(&d, "url").unwrap_or_default(),
-                "file" => s(&d, "name").unwrap_or_default(),
+                "file" | "model" => s(&d, "name").unwrap_or_default(),
                 "latex" => s(&d, "tex").unwrap_or_default(),
-                "lua" => return Some(json!({ "type": ty, "text": "(Lua script)" })),
+                "section" => s(&d, "title").unwrap_or_default(),
+                "tabs" => tabs(&d).iter().filter_map(|t| s(t, "name")).collect::<Vec<_>>().join(" | "),
+                "table" => d
+                    .get("rows")
+                    .and_then(Value::as_array)
+                    .map(|rows| {
+                        let line = |r: &Value| r.as_array().map(|c| c.iter().map(|v| v.as_str().unwrap_or("")).collect::<Vec<_>>().join(" | "));
+                        rows.iter().filter_map(line).collect::<Vec<_>>().join("\n")
+                    })
+                    .unwrap_or_default(),
+                "lua" => "(Lua script)".to_string(),
                 _ => return None,
             };
             let mut out = json!({ "type": ty, "text": text });
             // The user marked it "don't share": fine to use here, not to pass on.
-            if d.get("private").and_then(Value::as_bool) == Some(true) {
+            if *private {
                 out["private"] = json!(true);
             }
             (!text.is_empty()).then_some(out)
@@ -257,8 +296,8 @@ fn page_text(db: &Db, page_id: &str) -> R<Vec<Value>> {
         .collect())
 }
 
-/// Append a text block below everything else on a page's canvas.
-fn append_block(db: &Db, page_id: &str, html: String) -> R<Record> {
+/// Append a block of `size` (columns, rows) below everything else on a page's canvas.
+pub(super) fn append_block(db: &Db, page_id: &str, ty: &str, size: (i64, i64), data: Value) -> R<Record> {
     let blocks = list(db, "blocks", Some(page_id))?;
     let bottom = blocks
         .iter()
@@ -267,19 +306,23 @@ fn append_block(db: &Db, page_id: &str, html: String) -> R<Record> {
             Some(l.get("y")?.as_f64()? + l.get("h")?.as_f64()?)
         })
         .fold(0.0, f64::max);
-    let lines = html.matches("<p>").count() + html.matches("<li").count();
-    let h = (2 + lines as i64).clamp(3, 12);
     upsert(
         db,
         "blocks",
         uuidv7(),
         Some(page_id.to_string()),
-        json!({ "type": "text", "layout": { "x": 0, "y": bottom, "w": 12, "h": h }, "data": { "html": html } }),
+        json!({ "type": ty, "layout": { "x": 0, "y": bottom, "w": size.0, "h": size.1 }, "data": data }),
         bottom * 100.0,
     )
 }
 
-fn text_to_html(text: &str) -> String {
+pub(super) fn append_text(db: &Db, page_id: &str, html: String) -> R<Record> {
+    let lines = html.matches("<p>").count() + html.matches("<li").count();
+    let h = (2 + lines as i64).clamp(3, 12);
+    append_block(db, page_id, "text", (12, h), json!({ "html": html }))
+}
+
+pub(super) fn text_to_html(text: &str) -> String {
     text.split("\n\n")
         .map(|para| format!("<p>{}</p>", escape_html(para.trim()).replace('\n', "<br>")))
         .collect()
@@ -355,7 +398,7 @@ fn parse_value(prop: &Record, v: &Value) -> R<Value> {
 
 // ── Tool definitions ─────────────────────────────────────────────────────────
 
-fn tool(name: &str, title: &str, description: &str, props: Value, required: &[&str], read_only: bool) -> Value {
+pub(super) fn tool(name: &str, title: &str, description: &str, props: Value, required: &[&str], read_only: bool) -> Value {
     json!({
         "name": name,
         "title": title,
@@ -369,6 +412,7 @@ pub fn definitions() -> Vec<Value> {
     let mut all = base_definitions();
     all.extend(super::tracking::definitions());
     all.extend(super::bom::definitions());
+    all.extend(super::build::definitions());
     all
 }
 
@@ -489,6 +533,9 @@ pub fn call(db: &Db, name: &str, a: &Value) -> R<Value> {
         return r;
     }
     if let Some(r) = super::bom::call(db, name, a) {
+        return r;
+    }
+    if let Some(r) = super::build::call(db, name, a) {
         return r;
     }
     match name {
@@ -748,7 +795,7 @@ pub fn call(db: &Db, name: &str, a: &Value) -> R<Value> {
                 }
                 html.push_str("</ul>");
             }
-            let b = append_block(db, &page.id, html)?;
+            let b = append_text(db, &page.id, html)?;
             Ok(json!({ "page": s(&page.data, "title"), "blockId": b.id }))
         }
         "link_tracking_to_project" => {
@@ -801,6 +848,18 @@ pub fn prompts() -> Vec<Value> {
             "description": "A short digest of what is overdue or at risk in PROVIDENCE, with suggested follow-ups.",
             "arguments": [],
         }),
+        json!({
+            "name": "codesys_from_page",
+            "title": "CODESYS program from a page",
+            "description": "Write a CODESYS program from what a PROVIDENCE page describes.",
+            "arguments": [{ "name": "page", "description": "Page title or unique id", "required": true }],
+        }),
+        json!({
+            "name": "solidworks_from_page",
+            "title": "SolidWorks part from a page",
+            "description": "Model a SolidWorks part from what a PROVIDENCE page describes, and show it on the page.",
+            "arguments": [{ "name": "page", "description": "Page title or unique id", "required": true }],
+        }),
     ]
 }
 
@@ -833,6 +892,11 @@ pub fn prompt(name: &str, args: &Value) -> Option<Value> {
                  3. Summarise: status and timeline, what happened recently, open questions, and the next three actions. \
                     Flag anything that contradicts the project's properties, but do not change them unless I say so."
             )
+        }
+        "codesys_from_page" | "solidworks_from_page" => {
+            let page = args.get("page").and_then(Value::as_str).unwrap_or("the page");
+            let (what, target) = if name == "codesys_from_page" { ("Write a CODESYS program", "codesys") } else { ("Model a SolidWorks part", "solidworks") };
+            format!("{what} from the PROVIDENCE page \"{page}\": call get_build_context for it with target {target} and follow its steps.")
         }
         "refresh_tracking" => REFRESH_REQUEST.to_string(),
         "alerts_digest" => "Give me a digest of late work in PROVIDENCE.\n\n\

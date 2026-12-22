@@ -9,6 +9,7 @@
 //! Nothing but protocol messages may be written to stdout; diagnostics go to stderr.
 
 pub mod bom;
+pub mod build;
 pub mod tools;
 pub mod tracking;
 
@@ -32,7 +33,9 @@ change project properties unless the user asks. Refer to projects by title or un
 The user also tracks production orders and items in Planning → Tracking: list_tracking_requests says which \
 numbers to refresh and how; read them from Business Central (read only, never write to BC) and store them with \
 save_tracking_snapshot. A tracked number can be linked to a project (link_tracking_to_project, only when the user \
-asks); get_project then lists its production orders.";
+asks); get_project then lists its production orders. \
+When the user wants a CODESYS program or a SolidWorks part made from a page, call get_build_context first and follow its steps; \
+add_model_to_page shows an exported 3D model on a page.";
 
 /// Fill `{COMPANY_ORDER}` in a Business Central procedure with the companies set in
 /// Settings → Business Central, in the order to try them.
