@@ -6,6 +6,7 @@
 import { useEffect } from "react";
 import { dataVersion, isTauri } from "./backend";
 import { useDb } from "@/features/database/store";
+import { useDashboards } from "@/features/dashboards/store";
 import { useCanvas } from "@/features/canvas/store";
 import { useInbox } from "@/features/inbox/store";
 import { useTracking } from "@/features/planning/tracking/store";
@@ -28,6 +29,7 @@ export function useLiveSync(intervalMs = 2000) {
           if (useTracking.getState().loaded) jobs.push(useTracking.getState().load());
           if (useBoms.getState().loaded) jobs.push(useBoms.getState().load());
           if (useDocuments.getState().loaded) jobs.push(useDocuments.getState().load());
+          if (useDashboards.getState().loaded) jobs.push(useDashboards.getState().load());
           const canvas = useCanvas.getState();
           for (const parentId of Object.keys(canvas.byParent)) jobs.push(canvas.load(parentId));
           await Promise.all(jobs);

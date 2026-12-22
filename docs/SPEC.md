@@ -56,6 +56,9 @@ server; the app itself needs no API key.
 - **Themes**: Light Graphite, Light Cobalt, Dark Graphite, Dark Gold (default), Dark Cobalt.
 - **Appearance** (per device): accent, glass, density, page font, page width, motion. Motion
   also follows the system's "reduce motion".
+- **Backgrounds** (per device): each section can have the horizon, globe or contours behind
+  glass cards, picked in its header. Pages opened from a section use the same one,
+  except the contours, which stay on the section.
 - **Business features** switch: off is the personal edition, which hides production tracking
   and Business Central.
 
@@ -220,15 +223,17 @@ One list of late work, at most one alert per item:
   a production order planned to finish late.
 
 Acknowledged alerts return when they get worse or their date moves; snoozed ones return
-later. Alerts show on Home, as a badge in the sidebar, in the tray tooltip and as one Windows
+later. Alerts show on Home, as a badge in the sidebar (Inbox has one for items to review), in the tray tooltip and as one Windows
 notification per change. Thresholds, sources and muted databases are in Settings.
 
 ## Home
 
 - Clock, globe, project tiles, deadlines, alerts, recent changes, milestones, a daily
   highlight, and connections (Claude desktop, SolidWorks, CODESYS, devices).
-- **Ambient view**: a horizon or pixel globe backdrop with a pinned dashboard or page.
-- **Kiosk**: full screen with a clock, cycling the pinned dashboards.
+- **Ambient view**: a horizon, pixel globe or contours backdrop with a pinned dashboard, page
+  or dashboard group. A group rotates through its dashboards, and waits for 30 seconds after
+  the last movement or key press in it.
+- **Kiosk**: full screen with a clock, cycling the pinned dashboards or one group.
 
 ## Claude desktop and Inbox
 

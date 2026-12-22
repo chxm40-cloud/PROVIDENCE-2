@@ -134,14 +134,14 @@
     var(--bg);
   background-attachment: fixed;
 }
-[data-glass="1"] .card,
-[data-glass="1"] .blk,
-[data-glass="1"] .g-card,
-[data-glass="1"] .feed-post,
-[data-glass="1"] .dblist,
-[data-glass="1"] .tasks-list,
-[data-glass="1"] .docs-list,
-[data-glass="1"] .b-col {
+:is([data-glass="1"], [data-backdrop]) .card,
+:is([data-glass="1"], [data-backdrop]) .blk,
+:is([data-glass="1"], [data-backdrop]) .g-card,
+:is([data-glass="1"], [data-backdrop]) .feed-post,
+:is([data-glass="1"], [data-backdrop]) .dblist,
+:is([data-glass="1"], [data-backdrop]) .tasks-list,
+:is([data-glass="1"], [data-backdrop]) .docs-list,
+:is([data-glass="1"], [data-backdrop]) .b-col {
   background: color-mix(in srgb, var(--surface) 62%, transparent);
   border-color: color-mix(in srgb, var(--border) 75%, transparent);
   backdrop-filter: blur(12px) saturate(1.1);

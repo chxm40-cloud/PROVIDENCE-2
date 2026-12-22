@@ -9,6 +9,13 @@
 - **Copy for OneNote**: a page or the selected blocks as editable text, tables and pictures,
   ending with a link to the published report.
 - **Don't share**: mark blocks as private to keep them out of every PDF, export and copy.
+- **Backgrounds in every section**: the horizon or the globe behind glass cards, not only on
+  Home. Pages opened from a section take its background too. New **Contours** background, for
+  sections only: a topographic camouflage in your accent colour.
+- **Dashboard groups**: name a set of dashboards, put it on Home and it rotates through them,
+  or play it full screen. It waits while you use the dashboard on screen.
+- **Inbox badge** in the sidebar with the number of items to review.
+- Fixed: *Change cover* disappeared when you pointed at it on pages with an icon.
 - **Build from a page**: the Claude button on a page copies a request for a CODESYS program or
   a SolidWorks part. Claude reads the page, now with its tables, sections and tabs, and works
   through the CODESYS or SolidWorks MCP server.
