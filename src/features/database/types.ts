@@ -187,6 +187,10 @@ export interface View {
   groupDesc?: boolean;
   /** Also show groups without pages. */
   showEmptyGroups?: boolean;
+  /** Keys of groups added here with New group: they show while still empty. */
+  keptGroups?: string[];
+  /** Gallery and board: the status, select or multi-select property that colours the cards. */
+  colorBy?: string;
   /** Keys of the folded groups. */
   folded?: string[];
   /** The view a database opens in. When none is marked, the first view. */

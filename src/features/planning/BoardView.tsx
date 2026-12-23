@@ -2,9 +2,9 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import type { Ctx } from "@/features/database/compute";
 import { renderValue } from "@/features/database/props/PropertyValue";
-import { StatusTag, Tag } from "@/features/database/props/meta";
+import { StatusTag, Tag, tintClass } from "@/features/database/props/meta";
 import { useDb } from "@/features/database/store";
-import type { Page, Property, StatusGroup } from "@/features/database/types";
+import type { OptionColor, Page, Property, StatusGroup } from "@/features/database/types";
 import { Icon } from "@/app/Icon";
 
 interface Props {
@@ -14,12 +14,14 @@ interface Props {
   cardProps: Property[];
   ctx: Ctx;
   onOpen: (id: string) => void;
+  /** Card colour, when the view colours its cards. */
+  tint?: (page: Page) => OptionColor | undefined;
 }
 
 const GROUP_ORDER: StatusGroup[] = ["todo", "in_progress", "complete"];
 
 /** Kanban board grouped by a status (or select) property. Drag cards between columns. */
-export function BoardView({ pages, statusProp, cardProps, ctx, onOpen }: Props) {
+export function BoardView({ pages, statusProp, cardProps, ctx, onOpen, tint }: Props) {
   const { setValue, createPage } = useDb();
   const [over, setOver] = useState<string | null>(null);
   const isStatus = statusProp.type === "status";
@@ -67,7 +69,7 @@ export function BoardView({ pages, statusProp, cardProps, ctx, onOpen }: Props) 
               {cards.map((p) => (
                 <div
                   key={p.id}
-                  className="b-card"
+                  className={`b-card ${tintClass(tint?.(p))}`}
                   draggable
                   onDragStart={(e) => {
                     e.dataTransfer.setData("application/x-providence-page", p.id);

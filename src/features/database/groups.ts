@@ -1,7 +1,7 @@
 /** Grouping of a view's pages by one property: which groups there are, in what order, and what a new page in one gets. */
-import { compare, rawValue, scalar, type Ctx } from "./compute";
+import { coerceValue, compare, rawValue, scalar, type Ctx } from "./compute";
 import { formatNumber } from "./props/PropertyValue";
-import type { DateValue, GroupDateBy, OptionColor, Page, Property, PropertyType, StatusGroup, View } from "./types";
+import type { DateValue, GroupDateBy, OptionColor, Page, Property, PropertyType, SelectOption, StatusGroup, View } from "./types";
 
 export interface PageGroup {
   /** Stable per group, so a folded group stays folded. "" holds the pages without a value. */
@@ -42,6 +42,18 @@ export const isDateLike = (p: Property) => ["date", "created_time", "last_edited
 export const viewGroupProp = (view: View, props: Property[]) =>
   view.type === "board" ? undefined : props.find((p) => p.id === view.groupBy && canGroupBy(p));
 
+/** Properties whose values are options, with a colour of their own. */
+export const hasOptions = (p: Property) => p.type === "status" || p.type === "select" || p.type === "multi_select";
+export const optionsOf = (p: Property): SelectOption[] => (p.type === "status" ? p.config.statusOptions : p.config.options) ?? [];
+
+export const viewColorProp = (view: View, props: Property[]) => props.find((p) => p.id === view.colorBy && hasOptions(p));
+
+/** The colour of a page's value; with several values, the first one counts. */
+export function valueColor(page: Page, prop: Property): OptionColor | undefined {
+  const ids = [coerceValue(prop.type, page.props[prop.id])].flat();
+  return ids.map((id) => optionsOf(prop).find((o) => o.id === id)?.color).find(Boolean);
+}
+
 const pad = (n: number) => String(n).padStart(2, "0");
 const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const localDate = (key: string) => new Date(`${key}T00:00:00`);
@@ -75,13 +87,12 @@ export function groupPages(pages: Page[], view: View, prop: Property, ctx: Ctx):
     return g;
   };
 
-  const options = (prop.type === "status" ? prop.config.statusOptions : prop.config.options) ?? [];
-  const hasOptions = prop.type === "status" || prop.type === "select" || prop.type === "multi_select";
-  if (hasOptions) {
+  const fromOptions = hasOptions(prop);
+  if (fromOptions) {
     const ordered =
       prop.type === "status"
         ? [...(prop.config.statusOptions ?? [])].sort((a, b) => STATUS_ORDER.indexOf(a.group) - STATUS_ORDER.indexOf(b.group))
-        : options;
+        : optionsOf(prop);
     for (const o of ordered) group(o.id, o.name, prop.type === "multi_select" ? [o.id] : o.id, o.color);
   } else if (prop.type === "checkbox") {
     group("false", `${prop.name}: No`, false);
@@ -94,7 +105,7 @@ export function groupPages(pages: Page[], view: View, prop: Property, ctx: Ctx):
   for (const page of pages) {
     const raw = rawValue(page, prop, ctx);
     const into: PageGroup[] = [];
-    if (hasOptions) {
+    if (fromOptions) {
       // An option deleted since leaves its id behind on pages: those count as empty.
       for (const id of new Set(Array.isArray(raw) ? raw : [raw])) {
         const g = found.get(String(id ?? ""));
@@ -122,13 +133,13 @@ export function groupPages(pages: Page[], view: View, prop: Property, ctx: Ctx):
   }
 
   let list = [...found.values()];
-  if (!hasOptions && prop.type !== "checkbox") {
+  if (!fromOptions && prop.type !== "checkbox") {
     const numeric = list.every((g) => Number.isFinite(Number(g.key)));
     list.sort((a, b) => (numeric ? Number(a.key) - Number(b.key) : isDateLike(prop) ? compare(a.key, b.key) : compare(a.name, b.name)));
   }
   if (view.groupDesc) list.reverse();
   list = [...list, none];
-  return list.filter((g) => g.pages.length > 0 || (view.showEmptyGroups && g !== none));
+  return list.filter((g) => g.pages.length > 0 || (g !== none && (view.showEmptyGroups || view.keptGroups?.includes(g.key))));
 }
 
 function valueName(prop: Property, v: string | number | boolean): string {

@@ -2042,5 +2042,18 @@ th:hover .bom-del {
 .grp-caret { flex: none; color: var(--text-muted); transition: transform 0.12s; }
 .grp.folded .grp-caret { transform: rotate(-90deg); }
 .grp-count { font-size: 11px; font-weight: 400; }
+.grp-new { margin-top: 18px; }
+.grp-new-name { display: block; width: 240px; margin-top: 18px; }
 .grp-add { opacity: 0; }
 .grp-head:hover .grp-add, .grp-add:focus-visible { opacity: 1; }
+
+/* Cards in the colour of their status or another option: over the card's own background, glass included. */
+.dbv .g-card.tinted,
+.dbv .b-card.tinted {
+  background-image: linear-gradient(color-mix(in srgb, var(--o) 15%, transparent) 0 0);
+  border-color: color-mix(in srgb, var(--o) 35%, var(--border));
+}
+.dbv .g-card.tinted:hover,
+.dbv .b-card.tinted:hover {
+  border-color: color-mix(in srgb, var(--o) 60%, var(--border));
+}
