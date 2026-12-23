@@ -29,7 +29,7 @@ import { PropertyValue } from "./props/PropertyValue";
 import { TYPE_ICON } from "./props/meta";
 import { ancestors, canNest, childrenOf, deleteBody } from "./nesting";
 import { canDepend } from "./dependencies";
-import { Dependencies } from "./Dependencies";
+import { Dependencies } from "./DependencyRows";
 import { SubPages } from "./SubPages";
 import { useDb } from "./store";
 import type { Property } from "./types";
