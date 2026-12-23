@@ -17,6 +17,7 @@ import {
   Braces,
   ChartSpline,
   Copy,
+  Database,
   FileText,
   Paperclip,
   GripVertical,
@@ -53,6 +54,7 @@ import {
 import type { Ctx } from "@/features/database/compute";
 import { BookmarkBlock, CalloutBlock, DividerBlock, ImageBlock, ProgressBlock, StatusBarsBlock } from "./blocks/basic";
 import { FileBlock, fileBlock } from "./blocks/FileBlock";
+import { DatabaseBlock } from "./blocks/DatabaseBlock";
 import { PageCardBlock } from "./blocks/PageCardBlock";
 import { TextBlock } from "./blocks/TextBlock";
 import { ErrorBoundary } from "@/app/ErrorBoundary";
@@ -88,7 +90,7 @@ let blockClip: Block[] | null = null;
 /** What the system clipboard holds while blockClip is current. */
 const CLIP_MARK = "[PROVIDENCE blocks]";
 /** Blocks whose settings open from the gear in the block chrome. */
-const CONFIGURABLE = new Set<BlockType>(["page", "value", "gauge", "trend", "lamp", "clock", "timer", "slider", "latex", "bookmark", "control", "recipe"]);
+const CONFIGURABLE = new Set<BlockType>(["page", "database", "value", "gauge", "trend", "lamp", "clock", "timer", "slider", "latex", "bookmark", "control", "recipe"]);
 const ROW_H = 24;
 
 interface BlockMeta {
@@ -107,6 +109,7 @@ interface BlockMeta {
 const HINTS: Partial<Record<BlockType, [string, string?]>> = {
   text: ["Paragraphs, headings, lists, to-dos", "write paragraph heading list todo"],
   page: ["A card that opens another page", "link embed subpage"],
+  database: ["Projects, pages or parts, filtered your way", "projects list table gallery board linked view notion"],
   progress: ["Checklist with a progress bar", "todo tasks checklist"],
   status: ["Labelled bars from 0 to 100 %", "bars percent"],
   callout: ["Highlighted note with an icon", "note info warning"],
@@ -139,6 +142,7 @@ const HINTS: Partial<Record<BlockType, [string, string?]>> = {
 export const BLOCKS: Record<BlockType, BlockMeta> = {
   text: { label: "Text", icon: Type, w: 6, h: 6, minW: 2, minH: 2 },
   page: { label: "Page", icon: FileText, w: 6, h: 5, minW: 3, minH: 2 },
+  database: { label: "Database view", icon: Database, w: 12, h: 14, minW: 4, minH: 5 },
   progress: {
     label: "Progress",
     icon: ListChecks,
@@ -202,6 +206,7 @@ export const BLOCKS: Record<BlockType, BlockMeta> = {
 const PALETTE: BlockType[] = [
   "text",
   "page",
+  "database",
   "progress",
   "status",
   "callout",
@@ -979,6 +984,8 @@ export function BlockBody({ block, ctx, hostId, mode, onOpenPage }: { block: Blo
       return <TextBlock block={block} />;
     case "page":
       return <PageCardBlock block={block} ctx={ctx} hostId={hostId} onOpenPage={onOpenPage} />;
+    case "database":
+      return <DatabaseBlock block={block} onOpenPage={onOpenPage} />;
     case "progress":
       return <ProgressBlock block={block} />;
     case "status":

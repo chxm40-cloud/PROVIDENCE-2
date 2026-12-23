@@ -5,6 +5,8 @@
 - **Group a view by a property**: Projects, Pages and the Library group their Table, Gallery,
   List and Feed views by status, tag, person, date and more. Groups fold, and New inside one
   fills in its value, and **New group** adds an option. Dashboards group by tag, by pinned or by the month they were made.
+- **Database view block**: put Projects, Pages or the Library on a page or dashboard, with its
+  own layout, filters and grouping. Shared PDFs and exports show it as a table.
 - **Dependencies**: mark a project as blocked by another, on its page or by dragging between
   bars on the Gantt. Arrows show the links, in red when a project starts before the one it
   waits for ends.

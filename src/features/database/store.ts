@@ -1,11 +1,12 @@
 import { create } from "zustand";
 import { shortId, uuidv7 } from "@/lib/ids";
 import { deleteRecord, listRecords, patchRecord, ptr, upsertRecord, type RecordRow } from "@/lib/records";
+import { useCanvas } from "@/features/canvas/store";
 import type { Database, Page, Property, PropertyType, StatusOption, View } from "./types";
 
 type DbData = Omit<Database, "id" | "position">;
 type PropData = Omit<Property, "id" | "databaseId" | "position">;
-type ViewData = Omit<View, "id" | "databaseId" | "position">;
+export type ViewData = Omit<View, "id" | "databaseId" | "position" | "blockId">;
 type PageData = Pick<Page, "title" | "parent" | "blockedBy" | "icon" | "cover" | "share" | "props" | "seq">;
 
 const toDatabase = (r: RecordRow<DbData>): Database => ({ ...r.data, id: r.id, position: r.position });
@@ -60,8 +61,8 @@ const toPage = (r: RecordRow<PageData>): Page => ({
 
 const pageData = (p: Page): PageData => ({ title: p.title, parent: p.parent, blockedBy: p.blockedBy, icon: p.icon, cover: p.cover, share: p.share, props: p.props, seq: p.seq });
 const propData = ({ name, type, config }: Property): PropData => ({ name, type, config });
-const viewData = (v: View): ViewData => {
-  const { id: _i, databaseId: _d, position: _p, ...rest } = v;
+export const viewData = (v: View): ViewData => {
+  const { id: _i, databaseId: _d, position: _p, blockId: _b, ...rest } = v;
   return rest;
 };
 
@@ -131,90 +132,9 @@ export const useDb = create<DbStore>((set, get) => ({
     if (!get().loaded) await get().load();
     const existing = get().databases.find((d) => d.name === "Projects");
     if (existing) return existing;
-
-    const dbId = uuidv7();
-    const titleId = uuidv7();
-    const db = toDatabase(
-      await upsertRecord<DbData>("databases", {
-        id: dbId,
-        parentId: null,
-        data: { name: "Projects", icon: "◈", titleId },
-        position: 0,
-      }),
-    );
-    const defs: [string, PropertyType, Property["config"]][] = [
-      ["Name", "title", {}],
-      ["Status", "status", { statusOptions: DEFAULT_STATUS }],
-      [
-        "Priority",
-        "select",
-        {
-          options: [
-            { id: "p-low", name: "Low", color: "gray" },
-            { id: "p-med", name: "Medium", color: "yellow" },
-            { id: "p-high", name: "High", color: "orange" },
-            { id: "p-crit", name: "Critical", color: "red" },
-          ],
-        },
-      ],
-      ["Owner", "person", {}],
-      ["Timeline", "date", {}],
-      ["Progress", "number", { numberFormat: "progress" }],
-      ["Client", "text", {}],
-      [
-        "Tags",
-        "multi_select",
-        {
-          options: [
-            { id: "t-eng", name: "Engineering", color: "blue" },
-            { id: "t-rnd", name: "R&D", color: "purple" },
-            { id: "t-cust", name: "Customer", color: "green" },
-            { id: "t-int", name: "Internal", color: "gray" },
-          ],
-        },
-      ],
-      ["Budget", "number", { numberFormat: "euro" }],
-      ["Link", "url", {}],
-      ["ID", "unique_id", { prefix: "PRJ" }],
-      ["Created", "created_time", {}],
-      ["Last edited", "last_edited_time", {}],
-    ];
-    const props: Property[] = [];
-    for (const [i, [name, type, config]] of defs.entries()) {
-      const id = type === "title" ? titleId : uuidv7();
-      props.push(
-        toProperty(await upsertRecord<PropData>("properties", { id, parentId: dbId, data: { name, type, config }, position: i })),
-      );
-    }
-    const hiddenInTable = props.filter((p) => ["Created", "Last edited", "Link"].includes(p.name)).map((p) => p.id);
-    const shownInGallery = new Set(["Name", "Status", "Priority", "Timeline", "Progress"]);
-    const views: View[] = [];
-    for (const [i, v] of [
-      { name: "All projects", type: "table" as const, hidden: hiddenInTable },
-      {
-        name: "Gallery",
-        type: "gallery" as const,
-        hidden: props.filter((p) => !shownInGallery.has(p.name)).map((p) => p.id),
-        cardSize: "medium" as const,
-      },
-    ].entries()) {
-      views.push(
-        toView(
-          await upsertRecord<ViewData>("views", {
-            id: uuidv7(),
-            parentId: dbId,
-            data: { sorts: [], filters: [], widths: {}, ...v },
-            position: i,
-          }),
-        ),
-      );
-    }
-    set((s) => ({
-      databases: [...s.databases, db],
-      properties: [...s.properties, ...props],
-      views: [...s.views, ...views],
-    }));
-    return db;
+    // Two callers at once (StrictMode, two sections) must not create two databases.
+    projectsInFlight ??= createProjectsDb(set).finally(() => (projectsInFlight = null));
+    return projectsInFlight;
   },
 
   async ensurePages() {
@@ -362,6 +282,7 @@ export const useDb = create<DbStore>((set, get) => ({
   },
 
   async updateView(v) {
+    if (v.blockId) return useCanvas.getState().setData(v.blockId, { view: viewData(v) });
     set((s) => ({ views: s.views.map((x) => (x.id === v.id ? v : x)) }));
     await upsertRecord<ViewData>("views", { id: v.id, parentId: v.databaseId, data: viewData(v), position: v.position });
   },
@@ -403,6 +324,95 @@ export const propsOf = (s: DbStore, databaseId: string) =>
 export const viewsOf = (s: DbStore, databaseId: string) =>
   s.views.filter((v) => v.databaseId === databaseId).sort((a, b) => a.position - b.position);
 export const pagesOf = (s: DbStore, databaseId: string) => s.pages.filter((p) => p.databaseId === databaseId);
+
+let projectsInFlight: Promise<Database> | null = null;
+
+/** Projects: the default schema, a table and a gallery. */
+async function createProjectsDb(set: (fn: (s: DbStore) => Partial<DbStore>) => void): Promise<Database> {
+  const dbId = uuidv7();
+  const titleId = uuidv7();
+  const db = toDatabase(
+    await upsertRecord<DbData>("databases", {
+      id: dbId,
+      parentId: null,
+      data: { name: "Projects", icon: "◈", titleId },
+      position: 0,
+    }),
+  );
+  const defs: [string, PropertyType, Property["config"]][] = [
+    ["Name", "title", {}],
+    ["Status", "status", { statusOptions: DEFAULT_STATUS }],
+    [
+      "Priority",
+      "select",
+      {
+        options: [
+          { id: "p-low", name: "Low", color: "gray" },
+          { id: "p-med", name: "Medium", color: "yellow" },
+          { id: "p-high", name: "High", color: "orange" },
+          { id: "p-crit", name: "Critical", color: "red" },
+        ],
+      },
+    ],
+    ["Owner", "person", {}],
+    ["Timeline", "date", {}],
+    ["Progress", "number", { numberFormat: "progress" }],
+    ["Client", "text", {}],
+    [
+      "Tags",
+      "multi_select",
+      {
+        options: [
+          { id: "t-eng", name: "Engineering", color: "blue" },
+          { id: "t-rnd", name: "R&D", color: "purple" },
+          { id: "t-cust", name: "Customer", color: "green" },
+          { id: "t-int", name: "Internal", color: "gray" },
+        ],
+      },
+    ],
+    ["Budget", "number", { numberFormat: "euro" }],
+    ["Link", "url", {}],
+    ["ID", "unique_id", { prefix: "PRJ" }],
+    ["Created", "created_time", {}],
+    ["Last edited", "last_edited_time", {}],
+  ];
+  const props: Property[] = [];
+  for (const [i, [name, type, config]] of defs.entries()) {
+    const id = type === "title" ? titleId : uuidv7();
+    props.push(
+      toProperty(await upsertRecord<PropData>("properties", { id, parentId: dbId, data: { name, type, config }, position: i })),
+    );
+  }
+  const hiddenInTable = props.filter((p) => ["Created", "Last edited", "Link"].includes(p.name)).map((p) => p.id);
+  const shownInGallery = new Set(["Name", "Status", "Priority", "Timeline", "Progress"]);
+  const views: View[] = [];
+  for (const [i, v] of [
+    { name: "All projects", type: "table" as const, hidden: hiddenInTable },
+    {
+      name: "Gallery",
+      type: "gallery" as const,
+      hidden: props.filter((p) => !shownInGallery.has(p.name)).map((p) => p.id),
+      cardSize: "medium" as const,
+    },
+  ].entries()) {
+    views.push(
+      toView(
+        await upsertRecord<ViewData>("views", {
+          id: uuidv7(),
+          parentId: dbId,
+          data: { sorts: [], filters: [], widths: {}, ...v },
+          position: i,
+        }),
+      ),
+    );
+  }
+  set((s) => ({
+    databases: [...s.databases, db],
+    properties: [...s.properties, ...props],
+    views: [...s.views, ...views],
+  }));
+  return db;
+}
 
 let pagesInFlight: Promise<Database> | null = null;
 const PAGES_ICON = "lucide:NotebookPen";

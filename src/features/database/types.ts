@@ -221,6 +221,8 @@ export interface View {
   folded?: string[];
   /** The view a database opens in. When none is marked, the first view. */
   isDefault?: boolean;
+  /** Set while the view belongs to a Database block, which stores it instead of the views table (linked.ts). */
+  blockId?: string;
   position: number;
 }
 
