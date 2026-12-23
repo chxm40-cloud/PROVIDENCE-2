@@ -96,9 +96,9 @@ export function ContoursBackdrop() {
         }
       }
       g.lineWidth = 0.8;
-      g.strokeStyle = `rgba(${ink},0.2)`;
+      g.strokeStyle = `rgba(${ink},0.13)`;
       g.stroke(minor);
-      g.strokeStyle = `rgba(${ink},0.36)`;
+      g.strokeStyle = `rgba(${ink},0.24)`;
       g.stroke(major);
 
       // The survey grid: dashed lines, and crosses where the other rows and columns meet.
@@ -124,10 +124,10 @@ export function ContoursBackdrop() {
         dashed.lineTo(w, y);
       }
       g.lineWidth = 1;
-      g.strokeStyle = `rgba(${ink},0.55)`;
+      g.strokeStyle = `rgba(${ink},0.36)`;
       g.stroke(crosses);
       g.setLineDash([6, 4]);
-      g.strokeStyle = `rgba(${ink},0.4)`;
+      g.strokeStyle = `rgba(${ink},0.26)`;
       g.stroke(dashed);
       g.setLineDash([]);
     };
