@@ -139,13 +139,15 @@ Pages and dashboards use the same 12-column grid of draggable, resizable blocks.
 
 | Blocks | |
 |---|---|
-| Content | Text, Page, Progress, Status bars, Callout, Image, File, 3D model, Link, Divider, Table, Outline |
+| Content | Text, Page, Database view, Progress, Status bars, Callout, Image, File, 3D model, Link, Divider, Table, Outline |
 | Containers | Section (folds), Tabs, Scroll box; containers don't nest |
 | Math | Equation, Graph, Slider, Lua |
 | Live | Value, Tag table |
 | Dashboards only | Simulator, Gauge, Trend, Lamp, Control, Recipes, Clock, Timer |
 
 - **Text** is rich text with Markdown shortcuts, tables, colours and inline equations.
+- **Database view** shows Projects, Pages or the Library in any layout, with its own filters,
+  sorting and grouping. It starts as a copy of a view and leaves the original alone.
 - **Image** takes uploads, links and pasted images, with full screen and annotations.
 - **File** shows PDFs, images, text, audio and video. Other types are a card that opens the
   file in its own program.

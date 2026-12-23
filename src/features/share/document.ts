@@ -5,6 +5,7 @@
  */
 import katex from "katex";
 import type { Ctx } from "@/features/database/compute";
+import { linkedRows, linkedTitle } from "@/features/database/linked";
 import { compileNumeric } from "@/lib/math";
 import { assetUrl } from "@/lib/records";
 import { fmtSize, kindOf, readFile } from "@/features/files/files";
@@ -247,6 +248,10 @@ async function element(b: Block, ctx: Ctx, vars: Vars, varsHost: string, hostId:
     case "page": {
       const page = ctx.pages.find((p) => p.id === d.pageId);
       return page ? h("p", "sd-page", `See also: ${page.title || "Untitled"}`) : null;
+    }
+    case "database": {
+      const rows = linkedRows(b, ctx);
+      return rows.length ? titled(linkedTitle(b, ctx), table(rows, true)) : null;
     }
     case "section":
     case "tabs":

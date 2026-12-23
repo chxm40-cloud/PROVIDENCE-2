@@ -2625,3 +2625,17 @@ button.gs-swatch:hover {
 .tc-swatch:hover {
   border-color: var(--accent);
 }
+
+/* Database view block */
+.ldb { padding: 10px 14px 12px; }
+.ldb-head { display: flex; align-items: center; gap: 8px; min-height: 28px; padding-right: 122px; }
+.ldb-icon { display: inline-flex; color: var(--text-muted); }
+.ldb-title { font-weight: 600; font-size: 14px; }
+.ldb-name { max-width: 240px; height: 28px; }
+.ldb-new { opacity: 0; transition: opacity 0.12s; }
+.blk:hover .ldb-new, .ldb-new:focus-within { opacity: 1; }
+.kiosk .ldb-new { display: none; }
+.ldb-new .btn { height: 26px; }
+.ldb-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.ldb-tools > select { width: auto; height: 28px; }
+.ldb .te-spacer { flex: 1; }

@@ -35,7 +35,8 @@ export type BlockType =
   | "tabs"
   | "scroll"
   | "outline"
-  | "table";
+  | "table"
+  | "database";
 
 /** Blocks that hold their own inner canvas of blocks. */
 export const CONTAINERS = new Set<BlockType>(["section", "tabs", "scroll"]);

@@ -5,6 +5,8 @@
  * left out of both. The laid-out report is features/share.
  */
 import { assetUrl } from "@/lib/records";
+import { linkedRows, linkedTitle } from "@/features/database/linked";
+import { useDb } from "@/features/database/store";
 import { innerParents, isPrivate, readingOrder, sharedBlocks, useCanvas, type Block } from "./store";
 import { useSignals, visibleVars } from "./signals";
 
@@ -170,6 +172,11 @@ async function blockToMarkdown(b: Block, depth: number, hostId: string): Promise
     }
     case "table":
       return mdTable(tableRows(b), d.header !== false);
+    case "database": {
+      const ctx = useDb.getState();
+      const rows = linkedRows(b, ctx);
+      return rows.length ? `**${esc(linkedTitle(b, ctx))}**\n\n${mdTable(rows, true)}` : "";
+    }
     case "slider":
       return `\`${d.name} = ${d.value}\` (slider ${d.min} … ${d.max})`;
     case "graph": {
@@ -244,12 +251,12 @@ function printableClone(el: HTMLElement): HTMLElement {
   });
   // Private blocks inside a container, and their headings in an outline.
   clone.querySelectorAll("[data-private]").forEach((n) => n.remove());
-  clone.querySelectorAll(".blk-chrome, .react-resizable-handle, .tb-tools, .canvas-bar, .canvas-empty, .blk-linked").forEach((n) => n.remove());
+  clone.querySelectorAll(".blk-chrome, .react-resizable-handle, .tb-tools, .canvas-bar, .canvas-empty, .blk-linked, .ldb-new, .ldb-tools, .grp-new, .new-row, .g-new, .dblist-new, .feed-new").forEach((n) => n.remove());
   return clone;
 }
 
 /** Text-like blocks grow to their content on paper; the rest keep their size on screen. */
-const AUTO_HEIGHT = new Set(["text", "table", "callout", "progress", "latex", "outline", "status"]);
+const AUTO_HEIGHT = new Set(["text", "table", "callout", "progress", "latex", "outline", "status", "database"]);
 
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => r(null)));
 

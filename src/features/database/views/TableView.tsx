@@ -141,7 +141,7 @@ export function TableView({ view, columns, pages, ctx, onOpen, init, noNew, drag
         )}
         <TableCalcs view={view} columns={columns} pages={pages} ctx={ctx} template={template} />
         {/* A group has its count in its header. */}
-        {!init && !noNew && (
+        {dragFrom === undefined && !noNew && (
           <div className="table-foot mono muted">
             {pages.length} {rowNoun(database?.name, pages.length)}
           </div>

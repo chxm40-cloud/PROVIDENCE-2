@@ -16,6 +16,8 @@ interface Props {
   cardProps: Property[];
   ctx: Ctx;
   onOpen: (id: string) => void;
+  /** Values a new page starts with, besides its column. */
+  init?: Record<string, unknown>;
   /** Card colour, when the view colours its cards. */
   tint?: (page: Page) => OptionColor | undefined;
 }
@@ -23,7 +25,7 @@ interface Props {
 const GROUP_ORDER: StatusGroup[] = ["todo", "in_progress", "complete"];
 
 /** Kanban board grouped by a status (or select) property. Drag cards between columns. */
-export function BoardView({ pages, statusProp, cardProps, ctx, onOpen, tint }: Props) {
+export function BoardView({ pages, statusProp, cardProps, ctx, onOpen, init, tint }: Props) {
   const { setValue, createPage } = useDb();
   const [over, setOver] = useState<string | null>(null);
   const isStatus = statusProp.type === "status";
@@ -97,7 +99,7 @@ export function BoardView({ pages, statusProp, cardProps, ctx, onOpen, tint }: P
               <button
                 className="b-new"
                 onClick={async () => {
-                  const p = await createPage(statusProp.databaseId, { props: col.id ? { [statusProp.id]: col.id } : {} });
+                  const p = await createPage(statusProp.databaseId, { props: { ...init, [statusProp.id]: col.id || undefined } });
                   onOpen(p.id);
                 }}
               >
