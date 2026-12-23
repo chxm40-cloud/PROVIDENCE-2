@@ -75,6 +75,8 @@ properties, and its rows are pages.
 - **Sub-projects**: a project or page can sit under another one of its kind. Table and List nest
   them, with folding; other views name the parent on the card. Deleting a parent keeps what is
   under it. Library parts don't nest.
+- **Dependencies**: a project can be blocked by others, set on its page or drawn on the Gantt.
+  Two projects can't wait for each other. Dates that clash are marked, never moved.
 - **Totals**: sum, average, lowest and highest, earliest and latest, percent complete, and
   counts, under each table column and in every group header.
 - **Card colour**: Gallery and Board cards can take the colour of a status, select or
@@ -282,7 +284,6 @@ history.
 - Direct Microsoft Graph and Business Central access (needs an app registration and API
   access).
 - Global hotkey for the overlay panel.
-- Dependencies between projects on the Gantt.
 - Trends from the server's tag history, and writes through the server.
 - Syncing files, not only their entries.
 - Server-hosted read-only dashboards for a shop-floor screen.

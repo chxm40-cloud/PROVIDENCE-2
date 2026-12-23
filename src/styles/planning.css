@@ -441,3 +441,21 @@
 .cal-task.late {
   color: var(--err);
 }
+
+/* Dependencies: arrows between bars, and the dot they are drawn from */
+.gantt .g-links { position: absolute; inset: 0 auto auto 0; overflow: visible; pointer-events: none; }
+.gantt .g-links.drawing { z-index: 4; }
+.gantt .g-links path { fill: none; }
+.gantt .g-links .line { stroke: var(--text-muted); stroke-width: 1.5; stroke-linejoin: round; }
+.gantt .g-links.drawing .line { stroke: var(--accent); stroke-dasharray: 4 3; }
+.gantt .g-link { cursor: pointer; pointer-events: stroke; }
+.gantt .g-link .hit { stroke: transparent; stroke-width: 11; }
+.gantt .g-link:hover .line { stroke-width: 2.5; }
+.gantt .g-link.late .line { stroke: var(--err); }
+.gantt .g-links .g-arrow path { fill: var(--text-muted); }
+.gantt .g-links .g-arrow.late path { fill: var(--err); }
+.gantt .g-bar.link-to { outline: 2px solid var(--accent); outline-offset: 1px; }
+.gantt .g-dot { position: absolute; width: 10px; height: 10px; margin-top: -5px; border: 2px solid var(--accent); border-radius: 50%; background: var(--surface); cursor: crosshair; opacity: 0; z-index: 2; }
+/* Reaches back to the bar, so the pointer doesn't leave it on the way to the dot. */
+.gantt .g-dot::after { content: ""; position: absolute; inset: -7px -6px -7px -8px; }
+.gantt .g-bar:hover + .g-dot, .gantt .g-dot:hover { opacity: 1; }

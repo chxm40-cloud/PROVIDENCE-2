@@ -192,9 +192,26 @@ impl Model {
         });
         // The project it is part of. A deleted parent leaves its id behind.
         if let Some(parent) = s(&page.data, "parent").and_then(|id| self.pages.iter().find(|p| p.id == id && p.parent_id == page.parent_id)) {
-            v["parent"] = json!({ "id": parent.id, "title": s(&parent.data, "title").unwrap_or_default() });
+            v["parent"] = brief(parent);
+        }
+        // What has to be done first.
+        let blockers: Vec<Value> = page.data["blockedBy"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|id| self.pages.iter().find(|p| Some(p.id.as_str()) == id.as_str() && p.parent_id == page.parent_id))
+            .map(brief)
+            .collect();
+        if !blockers.is_empty() {
+            v["blockedBy"] = json!(blockers);
         }
         v
+    }
+
+    /// The pages that wait for this one.
+    fn blocks(&self, page: &Record) -> Vec<Value> {
+        let waits = |p: &&Record| p.data["blockedBy"].as_array().is_some_and(|ids| ids.iter().any(|id| id.as_str() == Some(&page.id)));
+        self.pages.iter().filter(|p| p.parent_id == page.parent_id && p.id != page.id).filter(waits).map(brief).collect()
     }
 
     /// The pages directly under a page (its sub-projects), in short.
@@ -208,6 +225,11 @@ impl Model {
             })
             .collect()
     }
+}
+
+/// A page as a reference: enough to name it and look it up.
+fn brief(page: &Record) -> Value {
+    json!({ "id": page.id, "title": s(&page.data, "title").unwrap_or_default() })
 }
 
 fn strip_html(html: &str) -> String {
@@ -448,7 +470,7 @@ fn base_definitions() -> Vec<Value> {
             &[],
             true,
         ),
-        tool("get_project", "Get project", "Get one project: all properties, its parent and sub-projects (children), and the text of its page canvas (notes, to-dos). Notes with private: true are marked \"don't share\": never put them in anything meant for other people.", json!({ "project": page }), &["project"], true),
+        tool("get_project", "Get project", "Get one project: all properties, its parent and sub-projects (children), what it waits for (blockedBy) and what waits for it (blocks), and the text of its page canvas (notes, to-dos). Notes with private: true are marked \"don't share\": never put them in anything meant for other people.", json!({ "project": page }), &["project"], true),
         tool(
             "search_pages",
             "Search pages",
@@ -653,6 +675,10 @@ pub fn call(db: &Db, name: &str, a: &Value) -> R<Value> {
             let children = m.children(page);
             if !children.is_empty() {
                 v["children"] = json!(children);
+            }
+            let blocks = m.blocks(page);
+            if !blocks.is_empty() {
+                v["blocks"] = json!(blocks);
             }
             let production = super::tracking::for_project(db, &page.id)?;
             if !production.is_empty() {
@@ -991,6 +1017,19 @@ mod tests {
         assert_eq!(c["parent"]["title"], "Sensor housing");
         assert!(c.get("children").is_none());
         assert!(call(&db, "get_project", &json!({ "project": "p4" })).unwrap().get("parent").is_none());
+    }
+
+    #[test]
+    fn dependencies() {
+        let db = Db::in_memory().unwrap();
+        seed(&db);
+        upsert(&db, "pages", "p3".into(), Some("db".into()), json!({ "title": "Install", "blockedBy": ["p1", "gone"], "props": {} }), 2.0).unwrap();
+        let p = call(&db, "get_project", &json!({ "project": "p3" })).unwrap();
+        assert_eq!(p["blockedBy"], json!([{ "id": "p1", "title": "Sensor housing" }]));
+        assert!(p.get("blocks").is_none());
+        let p = call(&db, "get_project", &json!({ "project": "p1" })).unwrap();
+        assert_eq!(p["blocks"][0]["title"], "Install");
+        assert!(p.get("blockedBy").is_none());
     }
 
     #[test]

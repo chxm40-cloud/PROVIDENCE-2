@@ -28,6 +28,8 @@ import { PropertyMenu, AddPropertyMenu } from "./props/PropertyMenu";
 import { PropertyValue } from "./props/PropertyValue";
 import { TYPE_ICON } from "./props/meta";
 import { ancestors, canNest, childrenOf, deleteBody } from "./nesting";
+import { canDepend } from "./dependencies";
+import { Dependencies } from "./Dependencies";
 import { SubPages } from "./SubPages";
 import { useDb } from "./store";
 import type { Property } from "./types";
@@ -341,6 +343,7 @@ export function Lightbox({ pageId, ctx, order, onNavigate, onClose }: Props) {
               />
             ))}
             {canNest(db) && <SubPages key={page.id} page={page} ctx={ctx} onOpen={openChild} />}
+            {canDepend(db) && <Dependencies page={page} ctx={ctx} onOpen={openChild} />}
             <button ref={addPropBtn} className="btn ghost small add-prop" onClick={() => setAddPropOpen(true)}>
               <Plus size={14} /> Add a property
             </button>
