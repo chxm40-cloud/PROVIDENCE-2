@@ -72,6 +72,10 @@ properties, and its rows are pages.
   relation, rollup, unique ID, button, and created / last edited time and by.
 - **Views**: Table, Gallery, List, Feed and Board, each with its own filters, sorting and
   visible properties.
+- **Grouping**: any view except Board (which has columns) can be grouped by a property, with
+  folding groups. Options keep their order, dates group per day, week, month or year, and a page
+  with several tags, people or relations shows in each group. New inside a group fills in its
+  value. Each view remembers its grouping and what is folded.
 - **Page lightbox**: cover (upload, link or drawn), icon and properties, then the tabs
   **Canvas** (the block editor) and **Documentation**.
 - **Documentation** is a library of the page's files: drop, paste or upload them, sort them

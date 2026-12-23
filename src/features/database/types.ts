@@ -162,6 +162,8 @@ export interface ViewSort {
   dir: "asc" | "desc";
 }
 
+export type GroupDateBy = "day" | "week" | "month" | "year";
+
 export type ViewType = "table" | "gallery" | "list" | "feed" | "board";
 
 export interface View {
@@ -177,8 +179,16 @@ export interface View {
   widths: Record<string, number>;
   /** Gallery: card size. */
   cardSize?: "small" | "medium" | "large";
-  /** Board: the status or select property its columns come from. */
+  /** Board: the status or select property its columns come from. Other views: the property that groups them (groups.ts). */
   groupBy?: string;
+  /** Grouped by a date: one group per … (month when unset). */
+  groupDate?: GroupDateBy;
+  /** Groups in reverse order. */
+  groupDesc?: boolean;
+  /** Also show groups without pages. */
+  showEmptyGroups?: boolean;
+  /** Keys of the folded groups. */
+  folded?: string[];
   /** The view a database opens in. When none is marked, the first view. */
   isDefault?: boolean;
   position: number;

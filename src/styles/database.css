@@ -2030,3 +2030,17 @@ th:hover .bom-del {
 .cover-grid.art { grid-template-columns: repeat(3, 1fr); }
 .cover-grid.art .cover-swatch { height: 46px; padding: 0; }
 .cover .cover-actions, .cover .cover-hint { z-index: 1; }
+
+/* ───────── Grouped views (database views and the dashboards overview) ───────── */
+.grp { margin-top: 14px; }
+.grp + .grp { margin-top: 22px; }
+.grp.folded + .grp { margin-top: 8px; }
+.grp-head { display: flex; align-items: center; gap: 4px; min-height: 28px; }
+.grp-fold { display: inline-flex; align-items: center; gap: 8px; min-width: 0; height: 28px; padding: 0 8px 0 4px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+.grp-fold:hover { background: var(--hover); }
+.grp-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.grp-caret { flex: none; color: var(--text-muted); transition: transform 0.12s; }
+.grp.folded .grp-caret { transform: rotate(-90deg); }
+.grp-count { font-size: 11px; font-weight: 400; }
+.grp-add { opacity: 0; }
+.grp-head:hover .grp-add, .grp-add:focus-visible { opacity: 1; }

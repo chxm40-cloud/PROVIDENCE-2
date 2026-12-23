@@ -16,11 +16,15 @@ interface Props {
   pages: Page[];
   ctx: Ctx;
   onOpen: (id: string) => void;
+  /** Values a new page starts with, inside a group. */
+  init?: Record<string, unknown>;
+  /** Hide "New", in groups a new page can't be put in. */
+  noNew?: boolean;
 }
 
 const SIZE = { small: 200, medium: 260, large: 340 };
 
-export function GalleryView({ view, props, pages, ctx, onOpen }: Props) {
+export function GalleryView({ view, props, pages, ctx, onOpen, init, noNew }: Props) {
   const flipRef = useRef<HTMLDivElement>(null);
   useFlip(flipRef, pages.map((p) => p.id).join());
   const createPage = useDb((s) => s.createPage);
@@ -49,15 +53,17 @@ export function GalleryView({ view, props, pages, ctx, onOpen }: Props) {
           </div>
         </button>
       ))}
-      <button
-        className="g-card g-new"
-        onClick={async () => {
-          const p = await createPage(view.databaseId);
-          onOpen(p.id);
-        }}
-      >
-        <Plus size={18} /> New
-      </button>
+      {!noNew && (
+        <button
+          className="g-card g-new"
+          onClick={async () => {
+            const p = await createPage(view.databaseId, { props: init ?? {} });
+            onOpen(p.id);
+          }}
+        >
+          <Plus size={18} /> New
+        </button>
+      )}
     </div>
   );
 }

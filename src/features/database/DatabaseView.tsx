@@ -1,16 +1,19 @@
 import { NewButton } from "@/features/templates/TemplateUi";
 import { useTemplates } from "@/features/templates/store";
 import { EmptyState } from "@/app/EmptyState";
+import { GroupSection, toggleKey } from "@/app/GroupSection";
 import { Icon } from "@/app/Icon";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSubView } from "@/lib/nav";
 import {
   ArrowDownUp,
+  Check,
   Eye,
   EyeOff,
   Filter,
   GalleryVerticalEnd,
   Kanban,
+  Layers2,
   LayoutTemplate,
   List,
   Newspaper,
@@ -26,12 +29,13 @@ import { MenuItem, Popover } from "@/app/Popover";
 import { shortId } from "@/lib/ids";
 import { takeStartPage } from "@/lib/windows";
 import { applyView, type Ctx } from "./compute";
+import { canGroupBy, groupPages, isDateLike, viewGroupProp } from "./groups";
 import { Lightbox } from "./Lightbox";
 import { AutomationsPanel } from "./AutomationsPanel";
 import { automationsOf } from "./automations";
-import { TYPE_ICON } from "./props/meta";
+import { StatusTag, Tag, TYPE_ICON } from "./props/meta";
 import { useDb } from "./store";
-import type { FilterOp, Property, View, ViewType } from "./types";
+import type { FilterOp, GroupDateBy, OptionColor, Page, Property, View, ViewType } from "./types";
 import { GalleryView } from "./views/GalleryView";
 import { FeedView } from "./views/FeedView";
 import { ListView } from "./views/ListView";
@@ -62,7 +66,7 @@ const groupProp = (view: View, props: Property[]) =>
 
 /** A database rendered through one of its views, with toolbar and page lightbox. */
 export function DatabaseView({ databaseId }: { databaseId: string }) {
-  const { databases, properties, views, pages } = useDb();
+  const { databases, properties, views, pages, updateView, createPage } = useDb();
   const ctx: Ctx = useMemo(
     () => ({ databases, properties, pages }),
     [databases, properties, pages],
@@ -101,6 +105,11 @@ export function DatabaseView({ databaseId }: { databaseId: string }) {
     return applyView(dbPages, view, dbProps, ctx, search);
   }, [pages, databaseId, view, dbProps, ctx, search]);
 
+  const groupBy = view && viewGroupProp(view, dbProps);
+  const groups = useMemo(() => (view && groupBy ? groupPages(rows, view, groupBy, ctx) : null), [rows, view, groupBy, ctx]);
+  // The lightbox steps through pages in the order they are on screen; one in two groups counts once.
+  const order = useMemo(() => [...new Set((groups ? groups.flatMap((g) => g.pages) : rows).map((p) => p.id))], [groups, rows]);
+
   if (!view) return null;
 
   const visible = dbProps.filter(
@@ -111,6 +120,31 @@ export function DatabaseView({ databaseId }: { databaseId: string }) {
     ...visible.filter((p) => p.type === "title"),
     ...visible.filter((p) => p.type !== "title"),
   ];
+
+  const cardProps = columns.filter((p) => p.type !== "title");
+
+  /** The view's own layout, for all pages or for those of one group. */
+  const body = (list: Page[], init?: Record<string, unknown>, noNew?: boolean) => {
+    const shared = { view, pages: list, ctx, onOpen: setOpenId, init, noNew };
+    switch (view.type) {
+      case "table":
+        return <TableView {...shared} columns={columns} />;
+      case "list":
+        return <ListView {...shared} props={cardProps} />;
+      case "feed":
+        return <FeedView {...shared} props={cardProps} />;
+      case "board": {
+        const g = groupProp(view, dbProps);
+        return g ? (
+          <BoardView pages={list} statusProp={g} cardProps={cardProps.filter((p) => p.id !== g.id)} ctx={ctx} onOpen={setOpenId} />
+        ) : (
+          <div className="mono muted dbv-empty">A board needs a Status or Select property to make its columns. Add one with + Add a property on any page.</div>
+        );
+      }
+      default:
+        return <GalleryView {...shared} props={cardProps} />;
+    }
+  };
 
   return (
     <div className="dbv">
@@ -123,36 +157,21 @@ export function DatabaseView({ databaseId }: { databaseId: string }) {
         onSearch={setSearch}
         newButton={<NewButton databaseId={databaseId} onCreated={setOpenId} />}
       />
-      {view.type === "table" ? (
-        <TableView
-          view={view}
-          columns={columns}
-          pages={rows}
-          ctx={ctx}
-          onOpen={setOpenId}
-        />
-      ) : view.type === "list" ? (
-        <ListView view={view} props={columns.filter((p) => p.type !== "title")} pages={rows} ctx={ctx} onOpen={setOpenId} />
-      ) : view.type === "feed" ? (
-        <FeedView view={view} props={columns.filter((p) => p.type !== "title")} pages={rows} ctx={ctx} onOpen={setOpenId} />
-      ) : view.type === "board" ? (
-        (() => {
-          const g = groupProp(view, dbProps);
-          return g ? (
-            <BoardView pages={rows} statusProp={g} cardProps={columns.filter((p) => p.type !== "title" && p.id !== g.id)} ctx={ctx} onOpen={setOpenId} />
-          ) : (
-            <div className="mono muted dbv-empty">A board needs a Status or Select property to make its columns. Add one with + Add a property on any page.</div>
-          );
-        })()
-      ) : (
-        <GalleryView
-          view={view}
-          props={columns.filter((p) => p.type !== "title")}
-          pages={rows}
-          ctx={ctx}
-          onOpen={setOpenId}
-        />
-      )}
+      {groups && groupBy
+        ? groups.map((g) => (
+            <GroupSection
+              key={g.key}
+              name={g.name}
+              label={<GroupLabel prop={groupBy} name={g.name} color={g.color} />}
+              count={g.pages.length}
+              folded={!!view.folded?.includes(g.key)}
+              onFold={() => updateView({ ...view, folded: toggleKey(view.folded ?? [], g.key) })}
+              onAdd={g.init && (() => void createPage(databaseId, { props: g.init }).then((p) => setOpenId(p.id)))}
+            >
+              {body(g.pages, g.init, !g.init)}
+            </GroupSection>
+          ))
+        : body(rows)}
       {rows.length === 0 && (
         <DbEmpty
           databaseId={databaseId}
@@ -168,13 +187,19 @@ export function DatabaseView({ databaseId }: { databaseId: string }) {
         <Lightbox
           pageId={openId}
           ctx={ctx}
-          order={rows.map((r) => r.id)}
+          order={order}
           onNavigate={setOpenId}
           onClose={() => setOpenId(null)}
         />
       )}
     </div>
   );
+}
+
+/** A group's name the way its value looks on a page: options as their tag. */
+function GroupLabel({ prop, name, color }: { prop: Property; name: string; color?: OptionColor }) {
+  if (!color) return <span className="grp-name">{name}</span>;
+  return prop.type === "status" ? <StatusTag color={color}>{name}</StatusTag> : <Tag color={color}>{name}</Tag>;
 }
 
 /** What an empty view shows: starters when the database is new, a way out when a filter hides everything. */
@@ -247,12 +272,14 @@ function Toolbar({
   const addRef = useRef<HTMLButtonElement>(null);
   const filterRef = useRef<HTMLButtonElement>(null);
   const sortRef = useRef<HTMLButtonElement>(null);
+  const groupRef = useRef<HTMLButtonElement>(null);
   const propsRef = useRef<HTMLButtonElement>(null);
   const autoRef = useRef<HTMLButtonElement>(null);
   const autoCount = useDb((s) => automationsOf(s.databases.find((d) => d.id === view.databaseId)).filter((r) => r.enabled).length);
-  const [menu, setMenu] = useState<"add" | "filter" | "sort" | "props" | "auto" | null>(
+  const [menu, setMenu] = useState<"add" | "filter" | "sort" | "group" | "props" | "auto" | null>(
     null,
   );
+  const grouped = viewGroupProp(view, props);
   const [searchOpen, setSearchOpen] = useState(!!search);
   const close = () => setMenu(null);
 
@@ -337,6 +364,12 @@ function Toolbar({
           <ArrowDownUp size={14} /> Sort
           {view.sorts.length ? ` · ${view.sorts.length}` : ""}
         </button>
+        {view.type !== "board" && (
+          <button ref={groupRef} className={`tool-btn ${grouped ? "on" : ""}`} onClick={() => setMenu("group")}>
+            <Layers2 size={14} /> Group
+            {grouped ? ` · ${grouped.name}` : ""}
+          </button>
+        )}
         <button
           ref={propsRef}
           className="tool-btn"
@@ -401,6 +434,9 @@ function Toolbar({
         align="end"
       >
         <SortMenu view={view} props={props} />
+      </Popover>
+      <Popover anchor={groupRef} open={menu === "group"} onClose={close} width={260} align="end">
+        <GroupMenu view={view} props={props} />
       </Popover>
       <Popover
         anchor={propsRef}
@@ -738,6 +774,60 @@ function SortMenu({ view, props }: { view: View; props: Property[] }) {
           <Plus size={13} /> Add sort
         </button>
       )}
+    </div>
+  );
+}
+
+function GroupMenu({ view, props }: { view: View; props: Property[] }) {
+  const updateView = useDb((s) => s.updateView);
+  const current = viewGroupProp(view, props);
+  // Times read best newest first. Folded groups belong to the property they were folded under.
+  const pick = (p?: Property) =>
+    p?.id !== current?.id &&
+    updateView({ ...view, groupBy: p?.id, folded: [], groupDesc: p?.type === "created_time" || p?.type === "last_edited_time" });
+  return (
+    <div className="menu-scroll">
+      {current && (
+        <>
+          {isDateLike(current) && (
+            <div className="config-row">
+              <span className="mono muted">Per</span>
+              <select
+                className="input"
+                aria-label="Group dates per"
+                value={view.groupDate ?? "month"}
+                onChange={(e) => updateView({ ...view, groupDate: e.target.value as GroupDateBy, folded: [] })}
+              >
+                <option value="day">Day</option>
+                <option value="week">Week</option>
+                <option value="month">Month</option>
+                <option value="year">Year</option>
+              </select>
+            </div>
+          )}
+          <MenuItem icon={<ArrowDownUp size={14} />} right={view.groupDesc && <Check size={13} />} onClick={() => updateView({ ...view, groupDesc: !view.groupDesc })}>
+            Reverse order
+          </MenuItem>
+          {["status", "select", "multi_select", "checkbox"].includes(current.type) && (
+            <MenuItem icon={<Eye size={14} />} right={view.showEmptyGroups && <Check size={13} />} onClick={() => updateView({ ...view, showEmptyGroups: !view.showEmptyGroups })}>
+              Show empty groups
+            </MenuItem>
+          )}
+          <div className="menu-sep" />
+        </>
+      )}
+      <div className="menu-label">Group by</div>
+      <MenuItem icon={<X size={14} />} right={!current && <Check size={13} />} onClick={() => pick()}>
+        None
+      </MenuItem>
+      {props.filter(canGroupBy).map((p) => {
+        const Icon = TYPE_ICON[p.type];
+        return (
+          <MenuItem key={p.id} icon={<Icon size={14} />} right={p.id === current?.id && <Check size={13} />} onClick={() => pick(p)}>
+            {p.name}
+          </MenuItem>
+        );
+      })}
     </div>
   );
 }

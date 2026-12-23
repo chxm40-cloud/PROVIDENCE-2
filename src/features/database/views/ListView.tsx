@@ -14,9 +14,13 @@ interface Props {
   pages: Page[];
   ctx: Ctx;
   onOpen: (id: string) => void;
+  /** Values a new page starts with, inside a group. */
+  init?: Record<string, unknown>;
+  /** Hide "New", in groups a new page can't be put in. */
+  noNew?: boolean;
 }
 
-export function ListView({ view, props, pages, ctx, onOpen }: Props) {
+export function ListView({ view, props, pages, ctx, onOpen, init, noNew }: Props) {
   const flipRef = useRef<HTMLDivElement>(null);
   useFlip(flipRef, pages.map((p) => p.id).join());
   const createPage = useDb((s) => s.createPage);
@@ -40,15 +44,17 @@ export function ListView({ view, props, pages, ctx, onOpen }: Props) {
           </span>
         </button>
       ))}
-      <button
-        className="dblist-row dblist-new"
-        onClick={async () => {
-          const p = await createPage(view.databaseId);
-          onOpen(p.id);
-        }}
-      >
-        <Plus size={14} /> New
-      </button>
+      {!noNew && (
+        <button
+          className="dblist-row dblist-new"
+          onClick={async () => {
+            const p = await createPage(view.databaseId, { props: init ?? {} });
+            onOpen(p.id);
+          }}
+        >
+          <Plus size={14} /> New
+        </button>
+      )}
     </div>
   );
 }

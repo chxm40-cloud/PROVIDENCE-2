@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Group a view by a property**: Projects, Pages and the Library group their Table, Gallery,
+  List and Feed views by status, tag, person, date and more. Groups fold, and New inside one
+  fills in its value. Dashboards group by tag, by pinned or by the month they were made.
 - **Share a page** (Share or export → Share…) as one PDF: a cover with the properties you
   pick, the canvas, tasks, production, BOM and file list, with page numbers and a revision.
 - **Publish to a folder**, for example one that OneDrive syncs with SharePoint. Publishing

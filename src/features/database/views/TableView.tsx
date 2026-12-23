@@ -17,6 +17,10 @@ interface Props {
   pages: Page[];
   ctx: Ctx;
   onOpen: (id: string) => void;
+  /** Values a new page starts with, inside a group. */
+  init?: Record<string, unknown>;
+  /** Hide "New", in groups a new page can't be put in. */
+  noNew?: boolean;
 }
 
 const DEFAULT_W: Partial<Record<Property["type"], number>> = {
@@ -29,14 +33,15 @@ const DEFAULT_W: Partial<Record<Property["type"], number>> = {
   unique_id: 110,
 };
 
-export function TableView({ view, columns, pages, ctx, onOpen }: Props) {
+export function TableView({ view, columns, pages, ctx, onOpen, init, noNew }: Props) {
   const flipRef = useRef<HTMLDivElement>(null);
   useFlip(flipRef, pages.map((p) => p.id).join());
   const { createPage, deletePage, addProperty, updateView } = useDb();
   const addBtn = useRef<HTMLButtonElement>(null);
   const [adding, setAdding] = useState(false);
-  const [widths, setWidths] = useState(view.widths);
-  const width = (p: Property) => widths[p.id] ?? DEFAULT_W[p.type] ?? 180;
+  /** Width of the column being dragged; the saved ones live on the view, shared by all its groups. */
+  const [dragged, setDragged] = useState<Record<string, number>>({});
+  const width = (p: Property) => dragged[p.id] ?? view.widths[p.id] ?? DEFAULT_W[p.type] ?? 180;
 
   const startResize = (e: React.PointerEvent, p: Property) => {
     e.preventDefault();
@@ -46,11 +51,12 @@ export function TableView({ view, columns, pages, ctx, onOpen }: Props) {
     let latest = start;
     const move = (ev: PointerEvent) => {
       latest = Math.max(80, start + ev.clientX - startX);
-      setWidths((w) => ({ ...w, [p.id]: latest }));
+      setDragged({ [p.id]: latest });
     };
     const up = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      setDragged({});
       updateView({ ...view, widths: { ...view.widths, [p.id]: latest } });
     };
     window.addEventListener("pointermove", move);
@@ -95,12 +101,17 @@ export function TableView({ view, columns, pages, ctx, onOpen }: Props) {
             <div />
           </div>
         ))}
-        <button className="tr new-row" onClick={() => createPage(view.databaseId)}>
-          <Plus size={14} /> New
-        </button>
-        <div className="table-foot mono muted">
-          {pages.length} {rowNoun(ctx.databases.find((d) => d.id === view.databaseId)?.name, pages.length)}
-        </div>
+        {!noNew && (
+          <button className="tr new-row" onClick={() => createPage(view.databaseId, { props: init ?? {} })}>
+            <Plus size={14} /> New
+          </button>
+        )}
+        {/* A group has its count in its header. */}
+        {!init && !noNew && (
+          <div className="table-foot mono muted">
+            {pages.length} {rowNoun(ctx.databases.find((d) => d.id === view.databaseId)?.name, pages.length)}
+          </div>
+        )}
       </div>
       <Popover anchor={addBtn} open={adding} onClose={() => setAdding(false)} width={240} align="end">
         <AddPropertyMenu

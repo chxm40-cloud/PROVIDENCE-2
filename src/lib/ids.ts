@@ -15,5 +15,8 @@ export function uuidv7(): string {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
+/** When a UUIDv7 was made, in ms since 1970. */
+export const uuidTime = (id: string) => parseInt(id.replace(/-/g, "").slice(0, 12), 16);
+
 /** Short id for options inside a property config. */
 export const shortId = () => Math.random().toString(36).slice(2, 10);
