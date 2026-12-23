@@ -7,6 +7,8 @@ import type { Ctx } from "../compute";
 import { coverStyle } from "../Cover";
 import { tintClass } from "../props/meta";
 import { renderValue } from "../props/PropertyValue";
+import { parentOf } from "../nesting";
+import { UnderPage } from "./NestCell";
 import { useDb } from "../store";
 import type { OptionColor, Page, Property, View } from "../types";
 import { Icon } from "@/app/Icon";
@@ -48,6 +50,7 @@ export function GalleryView({ view, props, pages, ctx, onOpen, init, noNew, drag
               {page.icon && page.cover && <Icon icon={page.icon} />}
               {page.title || <span className="placeholder">Untitled</span>}
             </div>
+            <UnderPage page={parentOf(page, ctx.pages)} />
             {props.map((p) => {
               const content = renderValue({ page, prop: p, ctx });
               return content ? (

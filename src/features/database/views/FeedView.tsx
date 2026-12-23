@@ -13,6 +13,8 @@ import { dragItem } from "@/lib/dragItem";
 import type { Ctx } from "../compute";
 import { coverStyle } from "../Cover";
 import { renderValue } from "../props/PropertyValue";
+import { parentOf } from "../nesting";
+import { UnderPage } from "./NestCell";
 import { useDb } from "../store";
 import type { Page, Property, View } from "../types";
 
@@ -110,6 +112,7 @@ export function FeedView({ view, props, pages, ctx, onOpen, init, noNew, dragFro
                   <Icon icon={page.icon} fallback="◈" />
                 </span>
                 <h3 className="feed-title">{page.title || <span className="placeholder">Untitled</span>}</h3>
+                <UnderPage page={parentOf(page, ctx.pages)} />
                 <span className="feed-time mono muted" title={new Date(page.updatedAt).toLocaleString()}>
                   {page.createdAt === page.updatedAt ? "created" : "edited"} {ago(page.updatedAt)}
                 </span>

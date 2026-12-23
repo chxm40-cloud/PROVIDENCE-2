@@ -72,6 +72,9 @@ properties, and its rows are pages.
   relation, rollup, unique ID, button, and created / last edited time and by.
 - **Views**: Table, Gallery, List, Feed and Board, each with its own filters, sorting and
   visible properties.
+- **Sub-projects**: a project or page can sit under another one of its kind. Table and List nest
+  them, with folding; other views name the parent on the card. Deleting a parent keeps what is
+  under it. Library parts don't nest.
 - **Totals**: sum, average, lowest and highest, earliest and latest, percent complete, and
   counts, under each table column and in every group header.
 - **Card colour**: Gallery and Board cards can take the colour of a status, select or

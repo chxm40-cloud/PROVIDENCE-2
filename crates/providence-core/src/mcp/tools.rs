@@ -182,14 +182,31 @@ impl Model {
                 props.insert(s(&p.data, "name").unwrap_or_default(), v);
             }
         }
-        json!({
+        let mut v = json!({
             "id": page.id,
             "uniqueId": self.unique_id(page),
             "title": s(&page.data, "title").unwrap_or_default(),
             "database": self.db_name(&db_id),
             "properties": props,
             "updatedAt": page.updated_at,
-        })
+        });
+        // The project it is part of. A deleted parent leaves its id behind.
+        if let Some(parent) = s(&page.data, "parent").and_then(|id| self.pages.iter().find(|p| p.id == id && p.parent_id == page.parent_id)) {
+            v["parent"] = json!({ "id": parent.id, "title": s(&parent.data, "title").unwrap_or_default() });
+        }
+        v
+    }
+
+    /// The pages directly under a page (its sub-projects), in short.
+    fn children(&self, page: &Record) -> Vec<Value> {
+        self.pages
+            .iter()
+            .filter(|p| p.parent_id == page.parent_id && p.id != page.id && s(&p.data, "parent").as_deref() == Some(&page.id))
+            .map(|p| {
+                let v = self.summary(p);
+                json!({ "id": v["id"], "uniqueId": v["uniqueId"], "title": v["title"], "properties": v["properties"] })
+            })
+            .collect()
     }
 }
 
@@ -431,7 +448,7 @@ fn base_definitions() -> Vec<Value> {
             &[],
             true,
         ),
-        tool("get_project", "Get project", "Get one project: all properties and the text of its page canvas (notes, to-dos). Notes with private: true are marked \"don't share\": never put them in anything meant for other people.", json!({ "project": page }), &["project"], true),
+        tool("get_project", "Get project", "Get one project: all properties, its parent and sub-projects (children), and the text of its page canvas (notes, to-dos). Notes with private: true are marked \"don't share\": never put them in anything meant for other people.", json!({ "project": page }), &["project"], true),
         tool(
             "search_pages",
             "Search pages",
@@ -440,7 +457,7 @@ fn base_definitions() -> Vec<Value> {
             &["query"],
             true,
         ),
-        tool("get_page", "Get page", "Get any page (from any database) with properties and canvas text. Notes with private: true are marked \"don't share\": never put them in anything meant for other people.", json!({ "page": page }), &["page"], true),
+        tool("get_page", "Get page", "Get any page (from any database) with properties, its parent and sub-pages (children), and canvas text. Notes with private: true are marked \"don't share\": never put them in anything meant for other people.", json!({ "page": page }), &["page"], true),
         tool(
             "query_database",
             "Query database",
@@ -633,6 +650,10 @@ pub fn call(db: &Db, name: &str, a: &Value) -> R<Value> {
                 v["documents"] = json!(documents);
             }
             v["createdAt"] = json!(page.created_at);
+            let children = m.children(page);
+            if !children.is_empty() {
+                v["children"] = json!(children);
+            }
             let production = super::tracking::for_project(db, &page.id)?;
             if !production.is_empty() {
                 v["production"] = json!(production);
@@ -954,6 +975,22 @@ mod tests {
         let u = call(&db, "update_project_property", &json!({ "project": "Audit", "property": "Timeline", "value": "2026-12-01..2026-12-20" })).unwrap();
         assert_eq!(u["properties"]["Timeline"]["end"], "2026-12-20");
         assert!(call(&db, "update_project_property", &json!({ "project": "Audit", "property": "Status", "value": "Bogus" })).is_err());
+    }
+
+    #[test]
+    fn sub_projects() {
+        let db = Db::in_memory().unwrap();
+        seed(&db);
+        upsert(&db, "pages", "p3".into(), Some("db".into()), json!({ "title": "Bracket", "parent": "p1", "props": {} }), 2.0).unwrap();
+        upsert(&db, "pages", "p4".into(), Some("db".into()), json!({ "title": "Orphan", "parent": "gone", "props": {} }), 3.0).unwrap();
+        let p = call(&db, "get_project", &json!({ "project": "p1" })).unwrap();
+        assert_eq!(p["children"].as_array().unwrap().len(), 1);
+        assert_eq!(p["children"][0]["title"], "Bracket");
+        assert!(p.get("parent").is_none());
+        let c = call(&db, "get_project", &json!({ "project": "p3" })).unwrap();
+        assert_eq!(c["parent"]["title"], "Sensor housing");
+        assert!(c.get("children").is_none());
+        assert!(call(&db, "get_project", &json!({ "project": "p4" })).unwrap().get("parent").is_none());
     }
 
     #[test]

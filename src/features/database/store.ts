@@ -6,7 +6,7 @@ import type { Database, Page, Property, PropertyType, StatusOption, View } from 
 type DbData = Omit<Database, "id" | "position">;
 type PropData = Omit<Property, "id" | "databaseId" | "position">;
 type ViewData = Omit<View, "id" | "databaseId" | "position">;
-type PageData = Pick<Page, "title" | "icon" | "cover" | "share" | "props" | "seq">;
+type PageData = Pick<Page, "title" | "parent" | "icon" | "cover" | "share" | "props" | "seq">;
 
 const toDatabase = (r: RecordRow<DbData>): Database => ({ ...r.data, id: r.id, position: r.position });
 /**
@@ -44,6 +44,7 @@ const toView = (r: RecordRow<ViewData>): View => ({
 });
 const toPage = (r: RecordRow<PageData>): Page => ({
   title: r.data.title ?? "",
+  parent: typeof r.data.parent === "string" ? r.data.parent : undefined,
   icon: r.data.icon,
   cover: r.data.cover,
   share: r.data.share,
@@ -56,7 +57,7 @@ const toPage = (r: RecordRow<PageData>): Page => ({
   updatedAt: r.updatedAt,
 });
 
-const pageData = (p: Page): PageData => ({ title: p.title, icon: p.icon, cover: p.cover, share: p.share, props: p.props, seq: p.seq });
+const pageData = (p: Page): PageData => ({ title: p.title, parent: p.parent, icon: p.icon, cover: p.cover, share: p.share, props: p.props, seq: p.seq });
 const propData = ({ name, type, config }: Property): PropData => ({ name, type, config });
 const viewData = (v: View): ViewData => {
   const { id: _i, databaseId: _d, position: _p, ...rest } = v;
@@ -86,7 +87,7 @@ interface DbStore {
   ensureComponents: () => Promise<Database>;
 
   createPage: (databaseId: string, init?: Partial<Page>) => Promise<Page>;
-  updatePage: (id: string, patch: Partial<Pick<Page, "title" | "icon" | "cover" | "share">>) => Promise<void>;
+  updatePage: (id: string, patch: Partial<Pick<Page, "title" | "parent" | "icon" | "cover" | "share">>) => Promise<void>;
   setValue: (pageId: string, propertyId: string, value: unknown) => Promise<void>;
   deletePage: (id: string) => Promise<void>;
   /** Writes one field of a database record (e.g. its automations). */

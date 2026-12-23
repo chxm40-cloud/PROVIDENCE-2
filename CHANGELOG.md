@@ -5,6 +5,8 @@
 - **Group a view by a property**: Projects, Pages and the Library group their Table, Gallery,
   List and Feed views by status, tag, person, date and more. Groups fold, and New inside one
   fills in its value, and **New group** adds an option. Dashboards group by tag, by pinned or by the month they were made.
+- **Sub-projects**: put a project under another one. Tables and lists show them nested and
+  foldable, and a project page lists its own. Pages nest the same way, and Claude sees both.
 - **Drag between groups**: drop a card or row in another group to change its value.
 - **Totals**: a sum, average, count or other figure under each table column and in every
   group header.

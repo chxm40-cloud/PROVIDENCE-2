@@ -9,7 +9,9 @@ import { AddPropertyMenu, PropertyMenu } from "../props/PropertyMenu";
 import { PropertyValue } from "../props/PropertyValue";
 import { TableCalcs } from "../calc";
 import { TYPE_ICON } from "../props/meta";
+import { canNest, childrenOf, deleteBody, nest, subNoun } from "../nesting";
 import { useDb } from "../store";
+import { FoldPages, UnderPage } from "./NestCell";
 import type { Page, Property, View } from "../types";
 import { Icon } from "@/app/Icon";
 
@@ -38,8 +40,10 @@ const DEFAULT_W: Partial<Record<Property["type"], number>> = {
 };
 
 export function TableView({ view, columns, pages, ctx, onOpen, init, noNew, dragFrom }: Props) {
+  const rows = nest(pages, ctx.pages, view.foldedPages);
+  const database = ctx.databases.find((d) => d.id === view.databaseId);
   const flipRef = useRef<HTMLDivElement>(null);
-  useFlip(flipRef, pages.map((p) => p.id).join());
+  useFlip(flipRef, rows.map((r) => r.page.id).join());
   const { createPage, deletePage, addProperty, updateView } = useDb();
   const addBtn = useRef<HTMLButtonElement>(null);
   const [adding, setAdding] = useState(false);
@@ -81,7 +85,7 @@ export function TableView({ view, columns, pages, ctx, onOpen, init, noNew, drag
             <Plus size={15} />
           </button>
         </div>
-        {pages.map((page) => (
+        {rows.map(({ page, ...row }) => (
           <div className="tr" key={page.id} data-flip={page.id} style={{ gridTemplateColumns: template }} role="row">
             <div className="row-actions">
               {dragFrom !== undefined && (
@@ -95,15 +99,31 @@ export function TableView({ view, columns, pages, ctx, onOpen, init, noNew, drag
               )}
               <button className="icon-btn tiny" title="Delete" onClick={async () => {
                   const name = page.title.trim() || "Untitled";
-                  if (await askConfirm({ title: `Delete “${name}”?`, body: "The page and everything on it will be removed. This can't be undone." })) deletePage(page.id);
+                  if (await askConfirm({ title: `Delete “${name}”?`, body: deleteBody(childrenOf(page, ctx.pages).length) })) deletePage(page.id);
                 }}>
                 <Trash2 size={12} />
               </button>
             </div>
             {columns.map((c) => (
               <div className={`td ${c.type === "title" ? "title-cell" : ""}`} key={c.id} role="cell">
+                {c.type === "title" && <FoldPages view={view} page={page} row={row} />}
                 {c.type === "title" && page.icon && <span className="row-icon"><Icon icon={page.icon} /></span>}
                 <PropertyValue page={page} prop={c} ctx={ctx} variant="cell" />
+                {c.type === "title" && <UnderPage page={row.under} />}
+                {c.type === "title" && canNest(database) && (
+                  <button
+                    className="open-btn add-sub"
+                    title={`Add a sub-${subNoun(database)}`}
+                    aria-label={`Add a sub-${subNoun(database)} to ${page.title || "Untitled"}`}
+                    onClick={() => {
+                      if (row.folded) void updateView({ ...view, foldedPages: view.foldedPages?.filter((id) => id !== page.id) });
+                      // In a group the new one gets the group's value too, so it appears right here.
+                      void createPage(view.databaseId, { parent: page.id, props: init ?? {} });
+                    }}
+                  >
+                    <Plus size={11} />
+                  </button>
+                )}
                 {c.type === "title" && (
                   <button className="open-btn" onClick={() => onOpen(page.id)}>
                     <Maximize2 size={11} /> OPEN
@@ -123,7 +143,7 @@ export function TableView({ view, columns, pages, ctx, onOpen, init, noNew, drag
         {/* A group has its count in its header. */}
         {!init && !noNew && (
           <div className="table-foot mono muted">
-            {pages.length} {rowNoun(ctx.databases.find((d) => d.id === view.databaseId)?.name, pages.length)}
+            {pages.length} {rowNoun(database?.name, pages.length)}
           </div>
         )}
       </div>
