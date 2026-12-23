@@ -1,11 +1,13 @@
 import { useFlip } from "@/lib/motion";
 import { askConfirm } from "../../../app/Confirm";
 import { useRef, useState } from "react";
-import { Maximize2, Plus, Trash2 } from "lucide-react";
+import { GripVertical, Maximize2, Plus, Trash2 } from "lucide-react";
 import { Popover } from "@/app/Popover";
+import { dragItem } from "@/lib/dragItem";
 import type { Ctx } from "../compute";
 import { AddPropertyMenu, PropertyMenu } from "../props/PropertyMenu";
 import { PropertyValue } from "../props/PropertyValue";
+import { TableCalcs } from "../calc";
 import { TYPE_ICON } from "../props/meta";
 import { useDb } from "../store";
 import type { Page, Property, View } from "../types";
@@ -17,6 +19,12 @@ interface Props {
   pages: Page[];
   ctx: Ctx;
   onOpen: (id: string) => void;
+  /** Values a new page starts with, inside a group. */
+  init?: Record<string, unknown>;
+  /** Key of the group these pages are in, when they can be dragged to another. */
+  dragFrom?: string;
+  /** Hide "New", in groups a new page can't be put in. */
+  noNew?: boolean;
 }
 
 const DEFAULT_W: Partial<Record<Property["type"], number>> = {
@@ -29,14 +37,15 @@ const DEFAULT_W: Partial<Record<Property["type"], number>> = {
   unique_id: 110,
 };
 
-export function TableView({ view, columns, pages, ctx, onOpen }: Props) {
+export function TableView({ view, columns, pages, ctx, onOpen, init, noNew, dragFrom }: Props) {
   const flipRef = useRef<HTMLDivElement>(null);
   useFlip(flipRef, pages.map((p) => p.id).join());
   const { createPage, deletePage, addProperty, updateView } = useDb();
   const addBtn = useRef<HTMLButtonElement>(null);
   const [adding, setAdding] = useState(false);
-  const [widths, setWidths] = useState(view.widths);
-  const width = (p: Property) => widths[p.id] ?? DEFAULT_W[p.type] ?? 180;
+  /** Width of the column being dragged; the saved ones live on the view, shared by all its groups. */
+  const [dragged, setDragged] = useState<Record<string, number>>({});
+  const width = (p: Property) => dragged[p.id] ?? view.widths[p.id] ?? DEFAULT_W[p.type] ?? 180;
 
   const startResize = (e: React.PointerEvent, p: Property) => {
     e.preventDefault();
@@ -46,18 +55,19 @@ export function TableView({ view, columns, pages, ctx, onOpen }: Props) {
     let latest = start;
     const move = (ev: PointerEvent) => {
       latest = Math.max(80, start + ev.clientX - startX);
-      setWidths((w) => ({ ...w, [p.id]: latest }));
+      setDragged({ [p.id]: latest });
     };
     const up = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      setDragged({});
       updateView({ ...view, widths: { ...view.widths, [p.id]: latest } });
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
   };
 
-  const template = `28px ${columns.map((c) => `${width(c)}px`).join(" ")} 44px`;
+  const template = `${dragFrom === undefined ? 28 : 44}px ${columns.map((c) => `${width(c)}px`).join(" ")} 44px`;
 
   return (
     <div className="table-wrap">
@@ -74,6 +84,15 @@ export function TableView({ view, columns, pages, ctx, onOpen }: Props) {
         {pages.map((page) => (
           <div className="tr" key={page.id} data-flip={page.id} style={{ gridTemplateColumns: template }} role="row">
             <div className="row-actions">
+              {dragFrom !== undefined && (
+                <span
+                  className="row-grip"
+                  title="Drag to another group"
+                  {...dragItem("page", page.id, dragFrom)}
+                >
+                  <GripVertical size={13} />
+                </span>
+              )}
               <button className="icon-btn tiny" title="Delete" onClick={async () => {
                   const name = page.title.trim() || "Untitled";
                   if (await askConfirm({ title: `Delete “${name}”?`, body: "The page and everything on it will be removed. This can't be undone." })) deletePage(page.id);
@@ -95,12 +114,18 @@ export function TableView({ view, columns, pages, ctx, onOpen }: Props) {
             <div />
           </div>
         ))}
-        <button className="tr new-row" onClick={() => createPage(view.databaseId)}>
-          <Plus size={14} /> New
-        </button>
-        <div className="table-foot mono muted">
-          {pages.length} {rowNoun(ctx.databases.find((d) => d.id === view.databaseId)?.name, pages.length)}
-        </div>
+        {!noNew && (
+          <button className="tr new-row" onClick={() => createPage(view.databaseId, { props: init ?? {} })}>
+            <Plus size={14} /> New
+          </button>
+        )}
+        <TableCalcs view={view} columns={columns} pages={pages} ctx={ctx} template={template} />
+        {/* A group has its count in its header. */}
+        {!init && !noNew && (
+          <div className="table-foot mono muted">
+            {pages.length} {rowNoun(ctx.databases.find((d) => d.id === view.databaseId)?.name, pages.length)}
+          </div>
+        )}
       </div>
       <Popover anchor={addBtn} open={adding} onClose={() => setAdding(false)} width={240} align="end">
         <AddPropertyMenu

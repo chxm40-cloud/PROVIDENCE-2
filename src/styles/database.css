@@ -2030,3 +2030,42 @@ th:hover .bom-del {
 .cover-grid.art { grid-template-columns: repeat(3, 1fr); }
 .cover-grid.art .cover-swatch { height: 46px; padding: 0; }
 .cover .cover-actions, .cover .cover-hint { z-index: 1; }
+
+/* ───────── Grouped views (database views and the dashboards overview) ───────── */
+.grp { margin-top: 14px; }
+.grp + .grp { margin-top: 22px; }
+.grp.folded + .grp { margin-top: 8px; }
+.grp-head { display: flex; align-items: center; gap: 4px; min-height: 28px; }
+.grp-fold { display: inline-flex; align-items: center; gap: 8px; min-width: 0; height: 28px; padding: 0 8px 0 4px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--text); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+.grp-fold:hover { background: var(--hover); }
+.grp-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.grp-caret { flex: none; color: var(--text-muted); transition: transform 0.12s; }
+.grp.folded .grp-caret { transform: rotate(-90deg); }
+.grp-count { font-size: 11px; font-weight: 400; }
+.grp-new { margin-top: 18px; }
+.grp-new-name { display: block; width: 240px; margin-top: 18px; }
+.grp-add { opacity: 0; }
+.grp-head:hover .grp-add, .grp-add:focus-visible { opacity: 1; }
+
+/* Cards in the colour of their status or another option: over the card's own background, glass included. */
+.dbv .g-card.tinted,
+.dbv .b-card.tinted {
+  background-image: linear-gradient(color-mix(in srgb, var(--o) 15%, transparent) 0 0);
+  border-color: color-mix(in srgb, var(--o) 35%, var(--border));
+}
+.dbv .g-card.tinted:hover,
+.dbv .b-card.tinted:hover {
+  border-color: color-mix(in srgb, var(--o) 60%, var(--border));
+}
+
+/* Dragging between groups, and figures over a group or column */
+.grp.over { border-radius: var(--radius); background: var(--accent-soft); outline: 1px solid var(--accent); outline-offset: 6px; }
+.grp-total { font-size: 12px; margin-left: 4px; white-space: nowrap; }
+.grp-total b { color: var(--text); font-weight: 600; }
+.row-actions { grid-auto-flow: column; }
+.row-grip { display: grid; place-items: center; height: 20px; color: var(--text-muted); cursor: grab; }
+.tr.calc-row { border-bottom: 0; min-height: 30px; }
+.calc-cell { min-width: 0; padding: 0 8px; border: 0; background: none; color: var(--text-muted); font: inherit; font-size: 12px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; opacity: 0; }
+.calc-cell.on, .calc-row:hover .calc-cell, .calc-cell:focus-visible { opacity: 1; }
+.calc-cell:hover { background: var(--hover); }
+.calc-cell b { color: var(--text); font-weight: 600; }

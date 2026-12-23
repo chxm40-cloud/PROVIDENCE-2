@@ -199,7 +199,7 @@ export function rollup(page: Page, prop: Property, ctx: Ctx, depth = 0): Scalar 
 
 // ── View pipeline ────────────────────────────────────────────────────────────
 
-function compare(a: Scalar, b: Scalar): number {
+export function compare(a: Scalar, b: Scalar): number {
   if (a === b) return 0;
   if (a === null || a === "") return 1; // empties last
   if (b === null || b === "") return -1;

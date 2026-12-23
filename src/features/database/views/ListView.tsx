@@ -3,6 +3,7 @@ import { useFlip } from "@/lib/motion";
 /** List: one compact line per page, title on the left and the shown properties on the right. */
 import { Plus } from "lucide-react";
 import { Icon } from "@/app/Icon";
+import { dragItem } from "@/lib/dragItem";
 import type { Ctx } from "../compute";
 import { renderValue } from "../props/PropertyValue";
 import { useDb } from "../store";
@@ -14,16 +15,22 @@ interface Props {
   pages: Page[];
   ctx: Ctx;
   onOpen: (id: string) => void;
+  /** Values a new page starts with, inside a group. */
+  init?: Record<string, unknown>;
+  /** Key of the group these pages are in, when they can be dragged to another. */
+  dragFrom?: string;
+  /** Hide "New", in groups a new page can't be put in. */
+  noNew?: boolean;
 }
 
-export function ListView({ view, props, pages, ctx, onOpen }: Props) {
+export function ListView({ view, props, pages, ctx, onOpen, init, noNew, dragFrom }: Props) {
   const flipRef = useRef<HTMLDivElement>(null);
   useFlip(flipRef, pages.map((p) => p.id).join());
   const createPage = useDb((s) => s.createPage);
   return (
     <div ref={flipRef} className="dblist">
       {pages.map((page) => (
-        <button key={page.id} data-flip={page.id} className="dblist-row" onClick={() => onOpen(page.id)}>
+        <button key={page.id} data-flip={page.id} {...dragItem("page", page.id, dragFrom)} className="dblist-row" onClick={() => onOpen(page.id)}>
           <span className="dblist-icon">
             <Icon icon={page.icon} fallback="◈" />
           </span>
@@ -40,15 +47,17 @@ export function ListView({ view, props, pages, ctx, onOpen }: Props) {
           </span>
         </button>
       ))}
-      <button
-        className="dblist-row dblist-new"
-        onClick={async () => {
-          const p = await createPage(view.databaseId);
-          onOpen(p.id);
-        }}
-      >
-        <Plus size={14} /> New
-      </button>
+      {!noNew && (
+        <button
+          className="dblist-row dblist-new"
+          onClick={async () => {
+            const p = await createPage(view.databaseId, { props: init ?? {} });
+            onOpen(p.id);
+          }}
+        >
+          <Plus size={14} /> New
+        </button>
+      )}
     </div>
   );
 }

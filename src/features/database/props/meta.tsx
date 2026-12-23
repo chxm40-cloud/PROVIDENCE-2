@@ -69,6 +69,9 @@ export const READ_ONLY: PropertyType[] = [
   "unique_id",
 ];
 
+/** Class that tints a card in an option colour. */
+export const tintClass = (color?: OptionColor) => (color ? `tinted c-${color}` : "");
+
 export function Tag({ color, children, onRemove }: { color: OptionColor; children: React.ReactNode; onRemove?: () => void }) {
   return (
     <span className={`tag c-${color}`}>

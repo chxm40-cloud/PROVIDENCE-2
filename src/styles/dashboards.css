@@ -1003,6 +1003,20 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+.dash-groupby {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.dash-groupby .input {
+  width: auto;
+}
+.dash-new-row {
+  align-self: flex-start;
+  margin-top: 10px;
+}
 .dash-card-meta {
   font-size: 10.5px;
   margin-top: auto;
@@ -1302,10 +1316,6 @@
   align-items: center;
   gap: 3px;
   color: var(--accent);
-}
-.dash-group-label .tag {
-  text-transform: none;
-  letter-spacing: 0;
 }
 
 /* Global variables card on the All page */

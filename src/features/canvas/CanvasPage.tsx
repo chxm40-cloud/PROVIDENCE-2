@@ -8,7 +8,7 @@ import { IconPopover } from "@/app/IconPicker";
 import { useDb } from "@/features/database/store";
 import type { Ctx } from "@/features/database/compute";
 import { Lightbox } from "@/features/database/Lightbox";
-import { allTags, useDashboards, type Dashboard } from "@/features/dashboards/store";
+import { allTags, useDashboards, type Dashboard, type DashboardPatch } from "@/features/dashboards/store";
 import { DashboardsOverview } from "@/features/dashboards/DashboardsOverview";
 import { TagEditor } from "@/features/dashboards/TagEditor";
 import { DevicesPanel } from "@/features/devices/DevicesPanel";
@@ -52,7 +52,7 @@ export function CanvasPage() {
   const ctx: Ctx = useMemo(() => ({ databases, properties, pages }), [databases, properties, pages]);
   const live = devices.filter((d) => d.enabled && status[d.id]?.ok).length;
 
-  const newDashboard = () => create().then((d) => setOpenId(d.id));
+  const newDashboard = (init?: DashboardPatch) => create(undefined, init).then((d) => setOpenId(d.id));
   const del = (d: Dashboard) => {
     void askConfirm({ title: `Delete dashboard “${d.name}”?`, body: "All its blocks will be removed. This can't be undone." }).then((yes) => yes && remove(d.id).then(() => openId === d.id && setOpenId(OVERVIEW)));
   };
@@ -103,7 +103,7 @@ export function CanvasPage() {
             {(pinned.length > 0 || (active && !active.pinned)) && <span className="dash-tabs-sep" />}
             {pinned.map((d) => tabBtn(d))}
             {active && !active.pinned && tabBtn(active, true)}
-            <button className="icon-btn" title="New dashboard" onClick={newDashboard}>
+            <button className="icon-btn" title="New dashboard" onClick={() => newDashboard()}>
               <Plus size={15} />
             </button>
           </div>

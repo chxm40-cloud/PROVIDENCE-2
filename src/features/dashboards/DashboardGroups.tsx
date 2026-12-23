@@ -16,7 +16,7 @@ export function DashboardGroups() {
   const [fresh, setFresh] = useState<string | null>(null);
   return (
     <section className="dash-groups">
-      <div className="section-label dash-group-label">Groups</div>
+      <div className="section-label dash-group-label">Groups that rotate on Home</div>
       <div className="dash-groups-row">
         {groups.map((g) => (
           <GroupCard key={g.id} group={g} startOpen={fresh === g.id} />

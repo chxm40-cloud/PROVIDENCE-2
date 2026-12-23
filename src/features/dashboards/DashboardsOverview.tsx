@@ -1,36 +1,84 @@
-/** All dashboards as cards: search, filter and group by tag, pin to the tab bar. */
+/** All dashboards as cards: search, filter by tag, group, pin to the tab bar. */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Copy, Layers, LayoutDashboard, MoreHorizontal, Pin, PinOff, Plus, Search, Trash2, X } from "lucide-react";
+import { GroupSection, toggleKey } from "@/app/GroupSection";
 import { Icon } from "@/app/Icon";
 import { IconPopover } from "@/app/IconPicker";
 import { MenuItem, Popover } from "@/app/Popover";
+import { periodName, periodOf } from "@/features/database/groups";
 import { Tag } from "@/features/database/props/meta";
+import { dragItem } from "@/lib/dragItem";
+import { uuidTime } from "@/lib/ids";
 import { useCanvas, type Block } from "@/features/canvas/store";
-import { allTags, tagColor, useDashboards, type Dashboard } from "./store";
+import { allTags, tagColor, useDashboards, type Dashboard, type DashboardPatch } from "./store";
 import { DashboardGroups } from "./DashboardGroups";
 import { GlobalVariables } from "./GlobalVariables";
 
 type Sort = "manual" | "name" | "newest";
+/** What a dashboard has to group by. Not the named groups that rotate on Home (DashboardGroups). */
+type GroupBy = "none" | "tag" | "pinned" | "created";
+interface Prefs {
+  sort: Sort;
+  groupBy: GroupBy;
+  /** Folded groups, as "<groupBy>:<key>". */
+  folded: string[];
+  globals: boolean;
+}
 const PREFS_KEY = "providence.dashboards.overview";
 
 interface Props {
   onOpen: (id: string) => void;
-  onCreate: () => void;
+  onCreate: (init?: DashboardPatch) => void;
   onDuplicate: (id: string) => void;
   onDelete: (d: Dashboard) => void;
 }
 
-function readPrefs(): { sort: Sort; group: boolean; globals: boolean } {
-  const base = { sort: "manual" as Sort, group: false, globals: true };
+function readPrefs(): Prefs {
+  const base: Prefs = { sort: "manual", groupBy: "none", folded: [], globals: true };
   try {
-    return { ...base, ...JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}") };
+    // `group` was the "Group by tag" checkbox before there was a choice.
+    const { group, ...saved } = JSON.parse(localStorage.getItem(PREFS_KEY) ?? "{}");
+    return { ...base, ...(group ? { groupBy: "tag" } : {}), ...saved };
   } catch {
     return base;
   }
 }
 
+interface Group {
+  key: string;
+  name: string;
+  tag?: string;
+  items: Dashboard[];
+  /** What a dashboard made in this group starts with; absent when it can't be put there. */
+  init?: DashboardPatch;
+}
+
+function groupDashboards(list: Dashboard[], by: GroupBy, tags: string[]): Group[] {
+  let groups: Group[] = [];
+  if (by === "tag")
+    groups = [
+      ...tags.map((t) => ({ key: t, name: t, tag: t, items: list.filter((d) => d.tags.includes(t)), init: { tags: [t] } })),
+      { key: "", name: "No tag", items: list.filter((d) => d.tags.length === 0), init: {} },
+    ];
+  if (by === "pinned")
+    groups = [
+      { key: "pinned", name: "Pinned", items: list.filter((d) => d.pinned), init: { pinned: true } },
+      { key: "", name: "Not pinned", items: list.filter((d) => !d.pinned), init: {} },
+    ];
+  if (by === "created") {
+    const months = new Map<string, Dashboard[]>();
+    for (const d of list) {
+      const key = periodOf(new Date(uuidTime(d.id)).toISOString(), "month");
+      months.set(key, [...(months.get(key) ?? []), d]);
+    }
+    groups = [...months].sort(([a], [b]) => b.localeCompare(a)).map(([key, items]) => ({ key, name: periodName(key, "month"), items }));
+  }
+  return groups.filter((g) => g.items.length);
+}
+
 export function DashboardsOverview({ onOpen, onCreate, onDuplicate, onDelete }: Props) {
   const dashboards = useDashboards((s) => s.dashboards);
+  const update = useDashboards((s) => s.update);
   const byParent = useCanvas((s) => s.byParent);
   const loadBlocks = useCanvas((s) => s.load);
   const [q, setQ] = useState("");
@@ -61,19 +109,25 @@ export function DashboardsOverview({ onOpen, onCreate, onDuplicate, onDelete }: 
     );
   }, [dashboards, q, filter, prefs.sort]);
 
-  const groups: { tag: string | null; items: Dashboard[] }[] = prefs.group
-    ? [
-        ...tags.filter((t) => !filter.length || filter.includes(t)).map((t) => ({ tag: t, items: shown.filter((d) => d.tags.includes(t)) })),
-        { tag: null, items: shown.filter((d) => d.tags.length === 0) },
-      ].filter((g) => g.items.length)
-    : [{ tag: null, items: shown }];
+  const groups = groupDashboards(shown, prefs.groupBy, filter.length ? tags.filter((t) => filter.includes(t)) : tags);
+  const canAdd = !q && !filter.length;
 
-  const grid = (items: Dashboard[], withNew: boolean) => (
+  const move = (id: string, from: string, to: Group) => {
+    const d = dashboards.find((x) => x.id === id);
+    if (!d || from === to.key) return;
+    if (prefs.groupBy === "pinned") return void update(id, { pinned: to.key === "pinned" });
+    // Only the tag it was dragged out of goes; the others stay.
+    const rest = d.tags.filter((t) => t !== from && t !== to.key);
+    void update(id, { tags: to.tag ? [...rest, to.tag] : rest });
+  };
+
+  const grid = (items: Dashboard[], withNew: boolean, init?: DashboardPatch, dragFrom?: string) => (
     <div className="gallery dash-gallery">
       {items.map((d) => (
         <DashCard
           key={d.id}
           d={d}
+          dragFrom={dragFrom}
           blocks={byParent[d.id]}
           onOpen={() => onOpen(d.id)}
           onDuplicate={() => onDuplicate(d.id)}
@@ -82,7 +136,7 @@ export function DashboardsOverview({ onOpen, onCreate, onDuplicate, onDelete }: 
         />
       ))}
       {withNew && (
-        <button className="g-card g-new dash-new" onClick={onCreate}>
+        <button className="g-card g-new dash-new" onClick={() => onCreate(init)}>
           <Plus size={18} /> New dashboard
         </button>
       )}
@@ -108,9 +162,14 @@ export function DashboardsOverview({ onOpen, onCreate, onDuplicate, onDelete }: 
             </button>
           ))}
         </div>
-        <label className="ip-check mono muted">
-          <input type="checkbox" checked={prefs.group} onChange={(e) => setPrefs((p) => ({ ...p, group: e.target.checked }))} />
-          Group by tag
+        <label className="dash-groupby mono muted">
+          Group by
+          <select className="input" value={prefs.groupBy} onChange={(e) => setPrefs((p) => ({ ...p, groupBy: e.target.value as GroupBy }))}>
+            <option value="none">None</option>
+            <option value="tag">Tag</option>
+            <option value="pinned">Pinned</option>
+            <option value="created">Month created</option>
+          </select>
         </label>
         <span className="mono muted dash-count">
           {shown.length}/{dashboards.length}
@@ -148,24 +207,36 @@ export function DashboardsOverview({ onOpen, onCreate, onDuplicate, onDelete }: 
 
       {shown.length === 0 && dashboards.length > 0 && <div className="inbox-empty mono muted">No dashboards match.</div>}
 
-      {groups.map((g, i) => (
-        <section key={g.tag ?? "_"} className="dash-group">
-          {prefs.group && (
-            <div className="section-label dash-group-label">
-              {g.tag ? <Tag color={tagColor(g.tag)}>{g.tag}</Tag> : "Untagged"}
-              <span className="mono muted">{g.items.length}</span>
-            </div>
-          )}
-          {grid(g.items, i === groups.length - 1 && !q && !filter.length)}
-        </section>
-      ))}
-      {groups.length === 0 && grid([], true)}
+      {groups.map((g) => {
+        const id = `${prefs.groupBy}:${g.key}`;
+        return (
+          <GroupSection
+            key={id}
+            name={g.name}
+            label={g.tag ? <Tag color={tagColor(g.tag)}>{g.tag}</Tag> : <span className="grp-name">{g.name}</span>}
+            count={g.items.length}
+            folded={prefs.folded.includes(id)}
+            onFold={() => setPrefs((p) => ({ ...p, folded: toggleKey(p.folded, id) }))}
+            onAdd={canAdd && g.init ? () => onCreate(g.init) : undefined}
+            drop={g.init && { kind: "dashboard", onDrop: (did, from) => move(did, from, g) }}
+          >
+            {grid(g.items, canAdd && !!g.init, g.init, g.init && g.key)}
+          </GroupSection>
+        );
+      })}
+      {(prefs.groupBy === "none" || groups.length === 0) && grid(shown, canAdd || dashboards.length === 0)}
+      {prefs.groupBy === "created" && groups.length > 0 && canAdd && (
+        <button className="btn ghost dash-new-row" onClick={() => onCreate()}>
+          <Plus size={14} /> New dashboard
+        </button>
+      )}
     </div>
   );
 }
 
 function DashCard({
   d,
+  dragFrom,
   blocks,
   onOpen,
   onDuplicate,
@@ -173,6 +244,8 @@ function DashCard({
   onTag,
 }: {
   d: Dashboard;
+  /** Key of the group the card is in, when it can be dragged to another. */
+  dragFrom?: string;
   blocks?: Block[];
   onOpen: () => void;
   onDuplicate: () => void;
@@ -190,6 +263,7 @@ function DashCard({
   return (
     <div
       className={`g-card dash-card ${d.pinned ? "pinned" : ""}`}
+      {...dragItem("dashboard", d.id, dragFrom)}
       role="button"
       tabIndex={0}
       onClick={onOpen}

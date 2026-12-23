@@ -8,7 +8,8 @@ import { useFlip } from "@/lib/motion";
 import { useEffect, useState, useRef } from "react";
 import { Plus } from "lucide-react";
 import { Icon } from "@/app/Icon";
-import { listRecords } from "@/lib/records";
+import { listRecords, type RecordRow } from "@/lib/records";
+import { dragItem } from "@/lib/dragItem";
 import type { Ctx } from "../compute";
 import { coverStyle } from "../Cover";
 import { renderValue } from "../props/PropertyValue";
@@ -22,6 +23,12 @@ interface Props {
   pages: Page[];
   ctx: Ctx;
   onOpen: (id: string) => void;
+  /** Values a new page starts with, inside a group. */
+  init?: Record<string, unknown>;
+  /** Key of the group these pages are in, when they can be dragged to another. */
+  dragFrom?: string;
+  /** Hide "New", in groups a new page can't be put in. */
+  noNew?: boolean;
 }
 
 type BlockRow = { type: string; data?: { html?: string } };
@@ -32,6 +39,10 @@ function plain(html: string): string {
   return (d.textContent ?? "").replace(/\s+/g, " ").trim();
 }
 
+/** One read shared by the feeds that ask at the same moment: a grouped view has one feed per group. */
+let reading: Promise<RecordRow<BlockRow>[]> | null = null;
+const readBlocks = () => (reading ??= listRecords<BlockRow>("blocks").finally(() => (reading = null)));
+
 /** The text on each page's canvas, loaded once per feed. */
 function usePageTexts(): Map<string, string> {
   const [texts, setTexts] = useState(new Map<string, string>());
@@ -39,7 +50,7 @@ function usePageTexts(): Map<string, string> {
   const rev = pages.reduce((m, p) => (p.updatedAt > m ? p.updatedAt : m), "");
   useEffect(() => {
     let live = true;
-    listRecords<BlockRow>("blocks").then((rows) => {
+    readBlocks().then((rows) => {
       const m = new Map<string, string>();
       for (const r of [...rows].sort((a, b) => a.position - b.position)) {
         if (r.data.type !== "text" || !r.parentId || !r.data.data?.html) continue;
@@ -63,7 +74,7 @@ function ago(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
 
-export function FeedView({ view, props, pages, ctx, onOpen }: Props) {
+export function FeedView({ view, props, pages, ctx, onOpen, init, noNew, dragFrom }: Props) {
   const flipRef = useRef<HTMLDivElement>(null);
   useFlip(flipRef, pages.map((p) => p.id).join());
   const createPage = useDb((s) => s.createPage);
@@ -72,20 +83,22 @@ export function FeedView({ view, props, pages, ctx, onOpen }: Props) {
   const list = view.sorts.length ? pages : [...pages].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   return (
     <div ref={flipRef} className="feed">
-      <button
-        className="feed-new"
-        onClick={async () => {
-          const p = await createPage(view.databaseId);
-          onOpen(p.id);
-        }}
-      >
-        <Plus size={15} /> Write something new
-      </button>
+      {!noNew && (
+        <button
+          className="feed-new"
+          onClick={async () => {
+            const p = await createPage(view.databaseId, { props: init ?? {} });
+            onOpen(p.id);
+          }}
+        >
+          <Plus size={15} /> Write something new
+        </button>
+      )}
       {list.map((page) => {
         const text = texts.get(page.id);
         const shown = props.map((p) => ({ p, v: renderValue({ page, prop: p, ctx }) })).filter((x) => x.v);
         return (
-          <article key={page.id} data-flip={page.id} className="feed-post" onClick={() => onOpen(page.id)} tabIndex={0} onKeyDown={(e) => e.key === "Enter" && onOpen(page.id)}>
+          <article key={page.id} data-flip={page.id} {...dragItem("page", page.id, dragFrom)} className="feed-post" onClick={() => onOpen(page.id)} tabIndex={0} onKeyDown={(e) => e.key === "Enter" && onOpen(page.id)}>
             {page.cover && (
               <div className="feed-cover" style={coverStyle(page.cover)}>
                 {page.cover.kind === "art" && <CoverArt id={page.cover.value} />}

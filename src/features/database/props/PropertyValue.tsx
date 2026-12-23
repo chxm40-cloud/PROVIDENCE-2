@@ -323,7 +323,7 @@ function ValueEditor({ page, prop, ctx }: Omit<Props, "variant">) {
 }
 
 const GROUP_LABEL: Record<StatusGroup, string> = { todo: "To-do", in_progress: "In progress", complete: "Complete" };
-const NEW_COLORS = ["blue", "green", "orange", "purple", "pink", "yellow", "red", "brown", "gray"] as const;
+export const NEW_COLORS = ["blue", "green", "orange", "purple", "pink", "yellow", "red", "brown", "gray"] as const;
 
 function OptionsEditor({ page, prop }: { page: Page; prop: Property }) {
   const { setValue, updateProperty } = useDb();
