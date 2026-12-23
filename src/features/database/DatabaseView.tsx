@@ -35,6 +35,7 @@ import { Lightbox } from "./Lightbox";
 import { AutomationsPanel } from "./AutomationsPanel";
 import { automationsOf } from "./automations";
 import { StatusTag, Tag, TYPE_ICON } from "./props/meta";
+import { nest } from "./nesting";
 import { NEW_COLORS } from "./props/PropertyValue";
 import { useDb } from "./store";
 import type { FilterOp, GroupDateBy, OptionColor, Page, Property, StatusOption, View, ViewType } from "./types";
@@ -110,7 +111,11 @@ export function DatabaseView({ databaseId }: { databaseId: string }) {
   const groupBy = view && viewGroupProp(view, dbProps);
   const groups = useMemo(() => (view && groupBy ? groupPages(rows, view, groupBy, ctx) : null), [rows, view, groupBy, ctx]);
   // The lightbox steps through pages in the order they are on screen; one in two groups counts once.
-  const order = useMemo(() => [...new Set((groups ? groups.flatMap((g) => g.pages) : rows).map((p) => p.id))], [groups, rows]);
+  const order = useMemo(() => {
+    const nested = view?.type === "table" || view?.type === "list";
+    const lists = groups ? groups.map((g) => g.pages) : [rows];
+    return [...new Set(lists.flatMap((l) => (nested ? nest(l, pages).map((r) => r.page) : l)).map((p) => p.id))];
+  }, [groups, rows, pages, view?.type]);
 
   if (!view) return null;
 

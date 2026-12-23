@@ -6,7 +6,9 @@ import { Icon } from "@/app/Icon";
 import { dragItem } from "@/lib/dragItem";
 import type { Ctx } from "../compute";
 import { renderValue } from "../props/PropertyValue";
+import { nest } from "../nesting";
 import { useDb } from "../store";
+import { FoldPages, UnderPage } from "./NestCell";
 import type { Page, Property, View } from "../types";
 
 interface Props {
@@ -24,17 +26,19 @@ interface Props {
 }
 
 export function ListView({ view, props, pages, ctx, onOpen, init, noNew, dragFrom }: Props) {
+  const rows = nest(pages, ctx.pages, view.foldedPages);
   const flipRef = useRef<HTMLDivElement>(null);
-  useFlip(flipRef, pages.map((p) => p.id).join());
+  useFlip(flipRef, rows.map((r) => r.page.id).join());
   const createPage = useDb((s) => s.createPage);
   return (
     <div ref={flipRef} className="dblist">
-      {pages.map((page) => (
+      {rows.map(({ page, ...row }) => (
         <button key={page.id} data-flip={page.id} {...dragItem("page", page.id, dragFrom)} className="dblist-row" onClick={() => onOpen(page.id)}>
+          <FoldPages view={view} page={page} row={row} />
           <span className="dblist-icon">
             <Icon icon={page.icon} fallback="◈" />
           </span>
-          <span className="dblist-title">{page.title || <span className="placeholder">Untitled</span>}</span>
+          <span className="dblist-title">{page.title || <span className="placeholder">Untitled</span>} <UnderPage page={row.under} /></span>
           <span className="dblist-props">
             {props.map((p) => {
               const v = renderValue({ page, prop: p, ctx });

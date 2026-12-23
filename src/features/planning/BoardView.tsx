@@ -3,6 +3,8 @@ import { Plus } from "lucide-react";
 import type { Ctx } from "@/features/database/compute";
 import { renderValue } from "@/features/database/props/PropertyValue";
 import { StatusTag, Tag, tintClass } from "@/features/database/props/meta";
+import { parentOf } from "@/features/database/nesting";
+import { UnderPage } from "@/features/database/views/NestCell";
 import { useDb } from "@/features/database/store";
 import type { OptionColor, Page, Property, StatusGroup } from "@/features/database/types";
 import { Icon } from "@/app/Icon";
@@ -81,6 +83,7 @@ export function BoardView({ pages, statusProp, cardProps, ctx, onOpen, tint }: P
                     <Icon icon={p.icon} fallback="◈" />
                     {p.title || <span className="placeholder">Untitled</span>}
                   </div>
+                  <UnderPage page={parentOf(p, ctx.pages)} />
                   {cardProps.map((prop) => {
                     const v = renderValue({ page: p, prop, ctx });
                     return v ? (

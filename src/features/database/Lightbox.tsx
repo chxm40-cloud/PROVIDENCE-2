@@ -27,6 +27,8 @@ import { CoverBanner, CoverPicker } from "./Cover";
 import { PropertyMenu, AddPropertyMenu } from "./props/PropertyMenu";
 import { PropertyValue } from "./props/PropertyValue";
 import { TYPE_ICON } from "./props/meta";
+import { ancestors, canNest, childrenOf, deleteBody } from "./nesting";
+import { SubPages } from "./SubPages";
 import { useDb } from "./store";
 import type { Property } from "./types";
 
@@ -168,6 +170,16 @@ export function Lightbox({ pageId, ctx, order, onNavigate, onClose }: Props) {
             <button className="crumb" onClick={onClose} title={`Back to ${db.name}`}>
               <Icon icon={db.icon} /> {db.name}
             </button>
+            {/* Opened on its own: the projects it is part of. Opened from another page: the way here. */}
+            {!trail.length &&
+              ancestors(page, ctx.pages).map((p) => (
+                <span key={p.id} className="crumb-wrap">
+                  <span className="sep">/</span>
+                  <button className="crumb" onClick={() => onNavigate(p.id)} title="Open this page">
+                    {p.icon && <Icon icon={p.icon} />} {p.title || "Untitled"}
+                  </button>
+                </span>
+              ))}
             {trail.map((id, i) => {
               const p = ctx.pages.find((x) => x.id === id);
               return (
@@ -271,7 +283,7 @@ export function Lightbox({ pageId, ctx, order, onNavigate, onClose }: Props) {
             title="Delete page"
             onClick={async () => {
               const name = page.title.trim() || "Untitled";
-              if (!(await askConfirm({ title: `Delete “${name}”?`, body: "The page and everything on it will be removed. This can't be undone." }))) return;
+              if (!(await askConfirm({ title: `Delete “${name}”?`, body: deleteBody(childrenOf(page, ctx.pages).length) }))) return;
               deletePage(page.id);
               onClose();
             }}
@@ -328,6 +340,7 @@ export function Lightbox({ pageId, ctx, order, onNavigate, onClose }: Props) {
                 }
               />
             ))}
+            {canNest(db) && <SubPages key={page.id} page={page} ctx={ctx} onOpen={openChild} />}
             <button ref={addPropBtn} className="btn ghost small add-prop" onClick={() => setAddPropOpen(true)}>
               <Plus size={14} /> Add a property
             </button>

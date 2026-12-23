@@ -136,6 +136,8 @@ export interface Page {
   id: string;
   databaseId: string;
   title: string;
+  /** The page this one is part of, in the same database (nesting.ts). */
+  parent?: string;
   icon?: string;
   cover?: Cover;
   share?: Share;
@@ -211,6 +213,8 @@ export interface View {
   groupTotal?: { propertyId: string; fn: CalcFn };
   /** Gallery and board: the status, select or multi-select property that colours the cards. */
   colorBy?: string;
+  /** Table and list: ids of pages whose sub-pages are folded away. */
+  foldedPages?: string[];
   /** Keys of the folded groups. */
   folded?: string[];
   /** The view a database opens in. When none is marked, the first view. */
