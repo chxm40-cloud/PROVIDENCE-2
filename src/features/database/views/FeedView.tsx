@@ -9,6 +9,7 @@ import { useEffect, useState, useRef } from "react";
 import { Plus } from "lucide-react";
 import { Icon } from "@/app/Icon";
 import { listRecords, type RecordRow } from "@/lib/records";
+import { dragItem } from "@/lib/dragItem";
 import type { Ctx } from "../compute";
 import { coverStyle } from "../Cover";
 import { renderValue } from "../props/PropertyValue";
@@ -24,6 +25,8 @@ interface Props {
   onOpen: (id: string) => void;
   /** Values a new page starts with, inside a group. */
   init?: Record<string, unknown>;
+  /** Key of the group these pages are in, when they can be dragged to another. */
+  dragFrom?: string;
   /** Hide "New", in groups a new page can't be put in. */
   noNew?: boolean;
 }
@@ -71,7 +74,7 @@ function ago(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
 
-export function FeedView({ view, props, pages, ctx, onOpen, init, noNew }: Props) {
+export function FeedView({ view, props, pages, ctx, onOpen, init, noNew, dragFrom }: Props) {
   const flipRef = useRef<HTMLDivElement>(null);
   useFlip(flipRef, pages.map((p) => p.id).join());
   const createPage = useDb((s) => s.createPage);
@@ -95,7 +98,7 @@ export function FeedView({ view, props, pages, ctx, onOpen, init, noNew }: Props
         const text = texts.get(page.id);
         const shown = props.map((p) => ({ p, v: renderValue({ page, prop: p, ctx }) })).filter((x) => x.v);
         return (
-          <article key={page.id} data-flip={page.id} className="feed-post" onClick={() => onOpen(page.id)} tabIndex={0} onKeyDown={(e) => e.key === "Enter" && onOpen(page.id)}>
+          <article key={page.id} data-flip={page.id} {...dragItem("page", page.id, dragFrom)} className="feed-post" onClick={() => onOpen(page.id)} tabIndex={0} onKeyDown={(e) => e.key === "Enter" && onOpen(page.id)}>
             {page.cover && (
               <div className="feed-cover" style={coverStyle(page.cover)}>
                 {page.cover.kind === "art" && <CoverArt id={page.cover.value} />}

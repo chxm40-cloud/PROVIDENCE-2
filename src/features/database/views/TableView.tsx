@@ -1,11 +1,13 @@
 import { useFlip } from "@/lib/motion";
 import { askConfirm } from "../../../app/Confirm";
 import { useRef, useState } from "react";
-import { Maximize2, Plus, Trash2 } from "lucide-react";
+import { GripVertical, Maximize2, Plus, Trash2 } from "lucide-react";
 import { Popover } from "@/app/Popover";
+import { dragItem } from "@/lib/dragItem";
 import type { Ctx } from "../compute";
 import { AddPropertyMenu, PropertyMenu } from "../props/PropertyMenu";
 import { PropertyValue } from "../props/PropertyValue";
+import { TableCalcs } from "../calc";
 import { TYPE_ICON } from "../props/meta";
 import { useDb } from "../store";
 import type { Page, Property, View } from "../types";
@@ -19,6 +21,8 @@ interface Props {
   onOpen: (id: string) => void;
   /** Values a new page starts with, inside a group. */
   init?: Record<string, unknown>;
+  /** Key of the group these pages are in, when they can be dragged to another. */
+  dragFrom?: string;
   /** Hide "New", in groups a new page can't be put in. */
   noNew?: boolean;
 }
@@ -33,7 +37,7 @@ const DEFAULT_W: Partial<Record<Property["type"], number>> = {
   unique_id: 110,
 };
 
-export function TableView({ view, columns, pages, ctx, onOpen, init, noNew }: Props) {
+export function TableView({ view, columns, pages, ctx, onOpen, init, noNew, dragFrom }: Props) {
   const flipRef = useRef<HTMLDivElement>(null);
   useFlip(flipRef, pages.map((p) => p.id).join());
   const { createPage, deletePage, addProperty, updateView } = useDb();
@@ -63,7 +67,7 @@ export function TableView({ view, columns, pages, ctx, onOpen, init, noNew }: Pr
     window.addEventListener("pointerup", up);
   };
 
-  const template = `28px ${columns.map((c) => `${width(c)}px`).join(" ")} 44px`;
+  const template = `${dragFrom === undefined ? 28 : 44}px ${columns.map((c) => `${width(c)}px`).join(" ")} 44px`;
 
   return (
     <div className="table-wrap">
@@ -80,6 +84,15 @@ export function TableView({ view, columns, pages, ctx, onOpen, init, noNew }: Pr
         {pages.map((page) => (
           <div className="tr" key={page.id} data-flip={page.id} style={{ gridTemplateColumns: template }} role="row">
             <div className="row-actions">
+              {dragFrom !== undefined && (
+                <span
+                  className="row-grip"
+                  title="Drag to another group"
+                  {...dragItem("page", page.id, dragFrom)}
+                >
+                  <GripVertical size={13} />
+                </span>
+              )}
               <button className="icon-btn tiny" title="Delete" onClick={async () => {
                   const name = page.title.trim() || "Untitled";
                   if (await askConfirm({ title: `Delete “${name}”?`, body: "The page and everything on it will be removed. This can't be undone." })) deletePage(page.id);
@@ -106,6 +119,7 @@ export function TableView({ view, columns, pages, ctx, onOpen, init, noNew }: Pr
             <Plus size={14} /> New
           </button>
         )}
+        <TableCalcs view={view} columns={columns} pages={pages} ctx={ctx} template={template} />
         {/* A group has its count in its header. */}
         {!init && !noNew && (
           <div className="table-foot mono muted">

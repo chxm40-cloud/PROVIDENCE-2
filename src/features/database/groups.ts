@@ -56,7 +56,44 @@ export function valueColor(page: Page, prop: Property): OptionColor | undefined 
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const daysInMonth = (year: number, month: number) => new Date(year, month + 1, 0).getDate();
+/** Day and time of a stored date, in local time also when it was written as a UTC timestamp. */
+const dayOf = (iso: string) => (/(Z|[+-]\d{2}:\d{2})$/.test(iso) ? ymd(new Date(iso)) : iso.slice(0, 10));
+const timeOf = (iso: string) => {
+  if (!/(Z|[+-]\d{2}:\d{2})$/.test(iso)) return iso.slice(10);
+  const d = new Date(iso);
+  return `T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
 const localDate = (key: string) => new Date(`${key}T00:00:00`);
+
+/** What a page's value becomes when it is dragged from one group to another. Returns the current value when nothing changes. */
+export function movedValue(page: Page, prop: Property, view: View, from: string, to: PageGroup): unknown {
+  const now = page.props[prop.id];
+  if (from === to.key) return now;
+  if (["multi_select", "person", "relation"].includes(prop.type)) {
+    // Only the value it was dragged out of goes; its other tags stay.
+    const rest = (coerceValue(prop.type, now) as string[]).filter((v) => v !== from);
+    return to.key === "" || rest.includes(to.key) ? rest : [...rest, to.key];
+  }
+  const old = prop.type === "date" ? (coerceValue("date", now) as DateValue | undefined) : undefined;
+  if (old && to.key !== "") {
+    // The same place in the new period (the 9th stays the 9th), with the length and time kept.
+    const by = view.groupDate ?? "month";
+    const target = localDate(to.key);
+    const was = localDate(dayOf(old.start));
+    if (by === "year") target.setMonth(was.getMonth(), Math.min(was.getDate(), daysInMonth(target.getFullYear(), was.getMonth())));
+    else if (by === "month") target.setDate(Math.min(was.getDate(), daysInMonth(target.getFullYear(), target.getMonth())));
+    else if (by === "week") target.setDate(target.getDate() + ((was.getDay() + 6) % 7));
+    const days = Math.round((target.getTime() - was.getTime()) / 86_400_000);
+    const shift = (iso: string) => {
+      const d = localDate(dayOf(iso));
+      d.setDate(d.getDate() + days);
+      return ymd(d) + (iso.length > 10 ? timeOf(iso) : "");
+    };
+    return { ...old, start: shift(old.start), ...(old.end ? { end: shift(old.end) } : {}) };
+  }
+  return to.init?.[prop.id];
+}
 
 /** The first day of the period a date falls in, as YYYY-MM-DD in local time; "" when it is no date. */
 export function periodOf(iso: string, by: GroupDateBy): string {

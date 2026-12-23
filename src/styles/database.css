@@ -2057,3 +2057,15 @@ th:hover .bom-del {
 .dbv .b-card.tinted:hover {
   border-color: color-mix(in srgb, var(--o) 60%, var(--border));
 }
+
+/* Dragging between groups, and figures over a group or column */
+.grp.over { border-radius: var(--radius); background: var(--accent-soft); outline: 1px solid var(--accent); outline-offset: 6px; }
+.grp-total { font-size: 12px; margin-left: 4px; white-space: nowrap; }
+.grp-total b { color: var(--text); font-weight: 600; }
+.row-actions { grid-auto-flow: column; }
+.row-grip { display: grid; place-items: center; height: 20px; color: var(--text-muted); cursor: grab; }
+.tr.calc-row { border-bottom: 0; min-height: 30px; }
+.calc-cell { min-width: 0; padding: 0 8px; border: 0; background: none; color: var(--text-muted); font: inherit; font-size: 12px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; opacity: 0; }
+.calc-cell.on, .calc-row:hover .calc-cell, .calc-cell:focus-visible { opacity: 1; }
+.calc-cell:hover { background: var(--hover); }
+.calc-cell b { color: var(--text); font-weight: 600; }

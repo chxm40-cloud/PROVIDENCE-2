@@ -5,6 +5,9 @@
 - **Group a view by a property**: Projects, Pages and the Library group their Table, Gallery,
   List and Feed views by status, tag, person, date and more. Groups fold, and New inside one
   fills in its value, and **New group** adds an option. Dashboards group by tag, by pinned or by the month they were made.
+- **Drag between groups**: drop a card or row in another group to change its value.
+- **Totals**: a sum, average, count or other figure under each table column and in every
+  group header.
 - **Card colour**: tint Gallery and Board cards by status, priority or another option
   (Properties → Card colour).
 - **Share a page** (Share or export → Share…) as one PDF: a cover with the properties you

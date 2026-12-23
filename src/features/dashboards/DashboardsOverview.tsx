@@ -7,6 +7,7 @@ import { IconPopover } from "@/app/IconPicker";
 import { MenuItem, Popover } from "@/app/Popover";
 import { periodName, periodOf } from "@/features/database/groups";
 import { Tag } from "@/features/database/props/meta";
+import { dragItem } from "@/lib/dragItem";
 import { uuidTime } from "@/lib/ids";
 import { useCanvas, type Block } from "@/features/canvas/store";
 import { allTags, tagColor, useDashboards, type Dashboard, type DashboardPatch } from "./store";
@@ -77,6 +78,7 @@ function groupDashboards(list: Dashboard[], by: GroupBy, tags: string[]): Group[
 
 export function DashboardsOverview({ onOpen, onCreate, onDuplicate, onDelete }: Props) {
   const dashboards = useDashboards((s) => s.dashboards);
+  const update = useDashboards((s) => s.update);
   const byParent = useCanvas((s) => s.byParent);
   const loadBlocks = useCanvas((s) => s.load);
   const [q, setQ] = useState("");
@@ -110,12 +112,22 @@ export function DashboardsOverview({ onOpen, onCreate, onDuplicate, onDelete }: 
   const groups = groupDashboards(shown, prefs.groupBy, filter.length ? tags.filter((t) => filter.includes(t)) : tags);
   const canAdd = !q && !filter.length;
 
-  const grid = (items: Dashboard[], withNew: boolean, init?: DashboardPatch) => (
+  const move = (id: string, from: string, to: Group) => {
+    const d = dashboards.find((x) => x.id === id);
+    if (!d || from === to.key) return;
+    if (prefs.groupBy === "pinned") return void update(id, { pinned: to.key === "pinned" });
+    // Only the tag it was dragged out of goes; the others stay.
+    const rest = d.tags.filter((t) => t !== from && t !== to.key);
+    void update(id, { tags: to.tag ? [...rest, to.tag] : rest });
+  };
+
+  const grid = (items: Dashboard[], withNew: boolean, init?: DashboardPatch, dragFrom?: string) => (
     <div className="gallery dash-gallery">
       {items.map((d) => (
         <DashCard
           key={d.id}
           d={d}
+          dragFrom={dragFrom}
           blocks={byParent[d.id]}
           onOpen={() => onOpen(d.id)}
           onDuplicate={() => onDuplicate(d.id)}
@@ -206,8 +218,9 @@ export function DashboardsOverview({ onOpen, onCreate, onDuplicate, onDelete }: 
             folded={prefs.folded.includes(id)}
             onFold={() => setPrefs((p) => ({ ...p, folded: toggleKey(p.folded, id) }))}
             onAdd={canAdd && g.init ? () => onCreate(g.init) : undefined}
+            drop={g.init && { kind: "dashboard", onDrop: (did, from) => move(did, from, g) }}
           >
-            {grid(g.items, canAdd && !!g.init, g.init)}
+            {grid(g.items, canAdd && !!g.init, g.init, g.init && g.key)}
           </GroupSection>
         );
       })}
@@ -223,6 +236,7 @@ export function DashboardsOverview({ onOpen, onCreate, onDuplicate, onDelete }: 
 
 function DashCard({
   d,
+  dragFrom,
   blocks,
   onOpen,
   onDuplicate,
@@ -230,6 +244,8 @@ function DashCard({
   onTag,
 }: {
   d: Dashboard;
+  /** Key of the group the card is in, when it can be dragged to another. */
+  dragFrom?: string;
   blocks?: Block[];
   onOpen: () => void;
   onDuplicate: () => void;
@@ -247,6 +263,7 @@ function DashCard({
   return (
     <div
       className={`g-card dash-card ${d.pinned ? "pinned" : ""}`}
+      {...dragItem("dashboard", d.id, dragFrom)}
       role="button"
       tabIndex={0}
       onClick={onOpen}

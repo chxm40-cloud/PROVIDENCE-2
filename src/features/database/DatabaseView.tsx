@@ -29,7 +29,8 @@ import { MenuItem, Popover } from "@/app/Popover";
 import { shortId } from "@/lib/ids";
 import { takeStartPage } from "@/lib/windows";
 import { applyView, type Ctx } from "./compute";
-import { canGroupBy, groupPages, hasOptions, isDateLike, optionsOf, valueColor, viewColorProp, viewGroupProp } from "./groups";
+import { GroupTotal, GroupTotalPicker, groupTotalOf } from "./calc";
+import { canGroupBy, groupPages, hasOptions, isDateLike, movedValue, optionsOf, valueColor, viewColorProp, viewGroupProp, type PageGroup } from "./groups";
 import { Lightbox } from "./Lightbox";
 import { AutomationsPanel } from "./AutomationsPanel";
 import { automationsOf } from "./automations";
@@ -67,7 +68,7 @@ const groupProp = (view: View, props: Property[]) =>
 
 /** A database rendered through one of its views, with toolbar and page lightbox. */
 export function DatabaseView({ databaseId }: { databaseId: string }) {
-  const { databases, properties, views, pages, updateView, createPage } = useDb();
+  const { databases, properties, views, pages, updateView, createPage, setValue } = useDb();
   const ctx: Ctx = useMemo(
     () => ({ databases, properties, pages }),
     [databases, properties, pages],
@@ -127,9 +128,19 @@ export function DatabaseView({ databaseId }: { databaseId: string }) {
   const colorProp = viewColorProp(view, dbProps);
   const tint = colorProp && ((p: Page) => valueColor(p, colorProp));
 
+  const total = groupTotalOf(view, dbProps);
+  const move = (pageId: string, from: string, to: PageGroup) => {
+    const page = pages.find((p) => p.id === pageId && p.databaseId === databaseId);
+    if (!page || !groupBy) return;
+    const value = movedValue(page, groupBy, view, from, to);
+    if (value !== page.props[groupBy.id]) void setValue(pageId, groupBy.id, value);
+  };
+
   /** The view's own layout, for all pages or for those of one group. */
-  const body = (list: Page[], init?: Record<string, unknown>, noNew?: boolean) => {
-    const shared = { view, pages: list, ctx, onOpen: setOpenId, init, noNew };
+  const body = (list: Page[], group?: PageGroup) => {
+    // Pages can be added to a group, or dragged out of it, when its value can be set.
+    const inGroup = group && { init: group.init, noNew: !group.init, dragFrom: group.init && group.key };
+    const shared = { view, pages: list, ctx, onOpen: setOpenId, ...inGroup };
     switch (view.type) {
       case "table":
         return <TableView {...shared} columns={columns} />;
@@ -171,8 +182,10 @@ export function DatabaseView({ databaseId }: { databaseId: string }) {
               folded={!!view.folded?.includes(g.key)}
               onFold={() => updateView({ ...view, folded: toggleKey(view.folded ?? [], g.key) })}
               onAdd={g.init && (() => void createPage(databaseId, { props: g.init }).then((p) => setOpenId(p.id)))}
+              total={total && <GroupTotal total={total} pages={g.pages} ctx={ctx} />}
+              drop={g.init && { kind: "page", onDrop: (id, from) => move(id, from, g) }}
             >
-              {body(g.pages, g.init, !g.init)}
+              {body(g.pages, g)}
             </GroupSection>
           ))
         : body(rows)}
@@ -878,6 +891,7 @@ function GroupMenu({ view, props }: { view: View; props: Property[] }) {
               Show empty groups
             </MenuItem>
           )}
+          <GroupTotalPicker view={view} props={props} />
           <div className="menu-sep" />
         </>
       )}
