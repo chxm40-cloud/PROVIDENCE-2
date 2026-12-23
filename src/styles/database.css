@@ -2088,3 +2088,8 @@ th:hover .bom-del {
 .sub-list > .btn { align-self: flex-start; }
 .sub-title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .sub-prop.t-number { width: 150px; }
+.dep-row { display: flex; align-items: center; gap: 4px; }
+.dep-row .sub-row { flex: 1; min-width: 0; }
+.dep-row > .icon-btn { opacity: 0; }
+.dep-row:hover > .icon-btn, .dep-row > .icon-btn:focus-visible { opacity: 1; }
+.dep-warn { display: inline-flex; align-items: center; gap: 4px; color: var(--err); font-size: 12px; white-space: nowrap; }

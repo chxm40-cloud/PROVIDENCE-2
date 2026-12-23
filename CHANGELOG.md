@@ -5,6 +5,9 @@
 - **Group a view by a property**: Projects, Pages and the Library group their Table, Gallery,
   List and Feed views by status, tag, person, date and more. Groups fold, and New inside one
   fills in its value, and **New group** adds an option. Dashboards group by tag, by pinned or by the month they were made.
+- **Dependencies**: mark a project as blocked by another, on its page or by dragging between
+  bars on the Gantt. Arrows show the links, in red when a project starts before the one it
+  waits for ends.
 - **Sub-projects**: put a project under another one. Tables and lists show them nested and
   foldable, and a project page lists its own. Pages nest the same way, and Claude sees both.
 - **Drag between groups**: drop a card or row in another group to change its value.

@@ -45,7 +45,8 @@ export function SubPages({ page, ctx, onOpen }: { page: Page; ctx: Ctx; onOpen: 
           )}
         </div>
         <Popover anchor={btn} open={picking} onClose={() => setPicking(false)} width={300}>
-          <ParentPicker
+          <PagePicker
+            none
             choices={parentChoices(page, ctx.pages)}
             current={parent?.id}
             onPick={(id) => {
@@ -81,7 +82,8 @@ export function SubPages({ page, ctx, onOpen }: { page: Page; ctx: Ctx; onOpen: 
   );
 }
 
-function ParentPicker({ choices, current, onPick }: { choices: Page[]; current?: string; onPick: (id: string | undefined) => void }) {
+/** Searchable list of pages. `none` adds a line that picks no page. */
+export function PagePicker({ choices, current, none, onPick }: { choices: Page[]; current?: string; none?: boolean; onPick: (id: string | undefined) => void }) {
   const [q, setQ] = useState("");
   const found = choices.filter((p) => p.title.toLowerCase().includes(q.trim().toLowerCase())).sort((a, b) => a.title.localeCompare(b.title));
   return (
@@ -95,7 +97,7 @@ function ParentPicker({ choices, current, onPick }: { choices: Page[]; current?:
         onKeyDown={(e) => e.key === "Enter" && q.trim() && found[0] && onPick(found[0].id)}
       />
       <div className="menu-scroll">
-        {!q && (
+        {none && !q && (
           <MenuItem icon={<X size={14} />} right={!current && <Check size={13} />} onClick={() => onPick(undefined)}>
             None
           </MenuItem>

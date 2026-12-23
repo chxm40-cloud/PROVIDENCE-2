@@ -138,6 +138,8 @@ export interface Page {
   title: string;
   /** The page this one is part of, in the same database (nesting.ts). */
   parent?: string;
+  /** Pages of the same database that must be done before this one (dependencies.ts). */
+  blockedBy?: string[];
   icon?: string;
   cover?: Cover;
   share?: Share;

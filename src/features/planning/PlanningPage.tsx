@@ -138,7 +138,7 @@ export function PlanningPage() {
       {mode === "gantt" && (
         <div className="plan-tools">
           <span className="mono muted">
-            Drag bars to move, drag the ends to change dates, click to open.
+            Drag bars to move, drag the ends to change dates, click to open. Drag the dot behind a bar to a project that waits for it.
           </span>
           <div className="seg small">
             {(["week", "month", "quarter"] as Zoom[]).map((z) => (
